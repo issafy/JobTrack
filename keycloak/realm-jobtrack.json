@@ -1,0 +1,43 @@
+{
+  "realm": "jobtrack",
+  "enabled": true,
+  "displayName": "JobTrack",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr", "en"],
+  "defaultLocale": "fr",
+  "accessTokenLifespan": 900,
+  "clients": [
+    {
+      "clientId": "jobtrack-frontend",
+      "name": "JobTrack (Angular)",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "8b4c6a3e-0d2f-4e51-9a77-1c2d3e4f5a6b",
+      "username": "demo@jobtrack.local",
+      "email": "demo@jobtrack.local",
+      "emailVerified": true,
+      "firstName": "Camille",
+      "lastName": "Martin",
+      "enabled": true,
+      "credentials": [{ "type": "password", "value": "demo", "temporary": false }]
+    }
+  ]
+}

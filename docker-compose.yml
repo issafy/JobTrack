@@ -1,0 +1,45 @@
+# Infrastructure locale : `docker compose up -d`
+#   MySQL     → localhost:3306 (jobtrack / jobtrack) — port modifiable via MYSQL_PORT
+#   Keycloak  → http://localhost:8081  (console admin : admin / admin)
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: jobtrack-mysql
+    environment:
+      MYSQL_DATABASE: jobtrack
+      MYSQL_USER: jobtrack
+      MYSQL_PASSWORD: jobtrack
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"   # si 3306 est déjà pris : MYSQL_PORT=3307 docker compose up -d (et DB_PORT=3307 pour Spring)
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-proot"]
+      interval: 5s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: jobtrack-keycloak
+    # Le royaume "jobtrack" est importé au démarrage s'il n'existe pas encore.
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HTTP_PORT: 8080
+      KC_DB: mysql
+      KC_DB_URL: jdbc:mysql://mysql:3306/keycloak
+      KC_DB_USERNAME: jobtrack
+      KC_DB_PASSWORD: jobtrack
+    ports:
+      - "8081:8080"
+    volumes:
+      - ./keycloak/realm-jobtrack.json:/opt/keycloak/data/import/realm-jobtrack.json:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+volumes:
+  mysql-data:
