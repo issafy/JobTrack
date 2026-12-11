@@ -1,0 +1,16 @@
+# Dépendances
+/node_modules
+
+# Build et cache Angular
+/dist
+/.angular/cache
+/out-tsc
+/tmp
+/coverage
+
+# IDE / système
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+*.log

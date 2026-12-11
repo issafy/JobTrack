@@ -1,0 +1,128 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>Entreprises</h1>
+      <p>{{ total() }} entreprise(s) suivie(s)</p>
+    </div>
+    <div class="search">
+      <label for="e-search" class="sr-only">Rechercher une entreprise</label>
+      <app-icon name="search" [size]="18" [stroke]="2" class="search-icon" />
+      <input id="e-search" type="search" placeholder="Nom, secteur, ville…" [value]="recherche()"
+        (input)="recherche.set(valeur($event))" />
+    </div>
+  </div>
+
+  @if (erreur(); as e) {
+    <div class="alert alert-error" role="alert">
+      <app-icon name="alert" />
+      <span><strong>Suppression impossible.</strong> {{ e }}</span>
+      <button type="button" class="alert-close" aria-label="Fermer" (click)="erreur.set(null)"><app-icon name="x" [size]="16" /></button>
+    </div>
+  }
+  @if (succes(); as s) {
+    <div class="alert alert-success" role="status">
+      <app-icon name="check" /> {{ s }}
+      <button type="button" class="alert-close" aria-label="Fermer" (click)="succes.set(null)"><app-icon name="x" [size]="16" /></button>
+    </div>
+  }
+
+  <div class="columns">
+    <div class="table-card list">
+      <div class="table-scroll">
+        <table class="table">
+          <thead>
+            <tr>
+              <th scope="col" class="w-30">Entreprise</th>
+              <th scope="col" class="w-14">Ville</th>
+              <th scope="col" class="w-32">Contact</th>
+              <th scope="col" class="w-10 num">Candid.</th>
+              <th scope="col" class="w-14"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (e of lignes(); track e.id) {
+              <tr [class.editing]="enEdition()?.id === e.id">
+                <th scope="row">
+                  <div class="two-lines">
+                    <strong>{{ e.nom }}</strong>
+                    <span class="muted">{{ e.secteur }}</span>
+                  </div>
+                </th>
+                <td>{{ e.ville }}</td>
+                <td>
+                  <div class="two-lines">
+                    <span>{{ e.contactNom }}</span>
+                    <span class="muted">{{ e.contactEmail || e.contactTel }}</span>
+                  </div>
+                </td>
+                <td class="num"><strong>{{ e.nbCandidatures }}</strong></td>
+                <td class="num">
+                  <div class="row-actions">
+                    <button type="button" class="icon-btn ghost" [attr.aria-label]="'Modifier ' + e.nom" (click)="modifier(e)">
+                      <app-icon name="edit" [size]="18" />
+                    </button>
+                    <button type="button" class="icon-btn ghost" [attr.aria-label]="'Supprimer ' + e.nom" (click)="supprimer(e)">
+                      <app-icon name="trash" [size]="18" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="empty-state">Aucune entreprise trouvée.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <form class="card form-panel" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
+      <h2 class="card-title">{{ enEdition() ? 'Modifier ' + enEdition()!.nom : 'Ajouter une entreprise' }}</h2>
+
+      <div class="field" [class.invalid]="enErreur('nom')">
+        <label for="n-nom">Nom *</label>
+        <input id="n-nom" type="text" formControlName="nom" />
+        @if (enErreur('nom')) { <span class="field-error">Le nom est obligatoire.</span> }
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="n-secteur">Secteur</label>
+          <input id="n-secteur" type="text" formControlName="secteur" />
+        </div>
+        <div class="field">
+          <label for="n-ville">Ville</label>
+          <input id="n-ville" type="text" formControlName="ville" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="n-site">Site web</label>
+        <input id="n-site" type="url" formControlName="siteWeb" placeholder="https://" />
+      </div>
+
+      <h3 class="sub">Contact</h3>
+      <div class="field">
+        <label for="n-cnom">Nom du contact</label>
+        <input id="n-cnom" type="text" formControlName="contactNom" />
+      </div>
+      <div class="form-grid">
+        <div class="field" [class.invalid]="enErreur('contactEmail')">
+          <label for="n-cmail">E-mail</label>
+          <input id="n-cmail" type="email" formControlName="contactEmail" />
+          @if (enErreur('contactEmail')) { <span class="field-error">Adresse invalide.</span> }
+        </div>
+        <div class="field">
+          <label for="n-ctel">Téléphone</label>
+          <input id="n-ctel" type="tel" formControlName="contactTel" />
+        </div>
+      </div>
+
+      <div class="form-actions">
+        @if (enEdition()) {
+          <button type="button" class="btn" (click)="annulerEdition()">Annuler</button>
+        }
+        <button type="submit" class="btn btn-primary btn-lg grow">
+          {{ enEdition() ? 'Enregistrer' : "Ajouter l'entreprise" }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

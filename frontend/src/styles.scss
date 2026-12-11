@@ -1,0 +1,444 @@
+/* ==========================================================================
+   JobTrack — styles globaux
+   Les couleurs, polices et rayons viennent de la maquette (canvas Design).
+   Modifier une variable ici change toute l'application.
+   ========================================================================== */
+
+:root {
+  /* Fonds et surfaces */
+  --jt-bg: #f4f3ef;
+  --jt-surface: #ffffff;
+  --jt-surface-alt: #faf9f6;
+  --jt-sidebar: #17191f;
+  --jt-sidebar-hover: #2a2e38;
+
+  /* Texte */
+  --jt-ink: #17191f;
+  --jt-muted: #5a5f6b;
+  --jt-muted-2: #4a4f5a;
+  --jt-faint: #9ca1ad;
+
+  /* Bordures */
+  --jt-border: #e2e0d8;
+  --jt-border-soft: #eeece6;
+  --jt-input-border: #cfccc2;
+
+  /* Accent */
+  --jt-accent: #2b50d8;
+  --jt-accent-hover: #1c3aa6;
+  --jt-accent-soft: #e8edfb;
+  --jt-accent-light: #8fa6f5;
+
+  /* Statuts (fond / texte) */
+  --jt-envoye-bg: #e8edfb;
+  --jt-envoye-fg: #2343b8;
+  --jt-entretien-bg: #fdf1dc;
+  --jt-entretien-fg: #8a4b00;
+  --jt-accepte-bg: #e2f3ea;
+  --jt-accepte-fg: #1b6b43;
+  --jt-refuse-bg: #fbe6e4;
+  --jt-refuse-fg: #a3261b;
+
+  /* Couleurs pleines (graphiques, calendrier) */
+  --jt-chart-envoye: #2b50d8;
+  --jt-chart-entretien: #e8a33d;
+  --jt-chart-accepte: #136b40;
+  --jt-chart-refuse: #b8b4a9;
+
+  --jt-font: 'Inter', system-ui, sans-serif;
+  --jt-font-display: 'Space Grotesk', 'Inter', sans-serif;
+  --jt-radius: 12px;
+  --jt-radius-sm: 8px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--jt-bg);
+  color: var(--jt-ink);
+  font-family: var(--jt-font);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--jt-accent);
+  &:hover {
+    color: var(--jt-accent-hover);
+  }
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--jt-accent);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Utilitaires
+   -------------------------------------------------------------------------- */
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.display {
+  font-family: var(--jt-font-display);
+  font-weight: 600;
+}
+
+.muted {
+  color: var(--jt-muted);
+}
+
+/* Contenu des pages connectées */
+.page {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+  justify-content: space-between;
+
+  h1 {
+    font-family: var(--jt-font-display);
+    font-size: 34px;
+    font-weight: 600;
+  }
+  p {
+    margin: 6px 0 0;
+    font-size: 14px;
+    color: var(--jt-muted);
+  }
+}
+
+.card {
+  background: var(--jt-surface);
+  border: 1px solid var(--jt-border);
+  border-radius: var(--jt-radius);
+  padding: 24px;
+}
+
+.card-title {
+  font-family: var(--jt-font-display);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+/* --------------------------------------------------------------------------
+   Boutons
+   -------------------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--jt-radius-sm);
+  border: 1px solid var(--jt-input-border);
+  background: var(--jt-surface);
+  color: var(--jt-ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--jt-surface-alt);
+    color: var(--jt-ink);
+  }
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+}
+
+.btn-primary {
+  border-color: transparent;
+  background: var(--jt-accent);
+  color: #fff;
+  font-size: 15px;
+
+  &:hover {
+    background: var(--jt-accent-hover);
+    color: #fff;
+  }
+}
+
+.btn-success {
+  border-color: transparent;
+  background: var(--jt-accepte-fg);
+  color: #fff;
+  &:hover {
+    background: #145535;
+    color: #fff;
+  }
+}
+
+.btn-danger-text {
+  border-color: transparent;
+  background: transparent;
+  color: var(--jt-refuse-fg);
+  &:hover {
+    background: var(--jt-refuse-bg);
+    color: var(--jt-refuse-fg);
+  }
+}
+
+.btn-lg {
+  min-height: 48px;
+  font-size: 15px;
+}
+
+.btn-sm {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--jt-border);
+  border-radius: var(--jt-radius-sm);
+  background: var(--jt-surface);
+  color: var(--jt-ink);
+  cursor: pointer;
+
+  &.ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--jt-muted);
+  }
+  &:hover {
+    background: var(--jt-surface-alt);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Formulaires
+   -------------------------------------------------------------------------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  label,
+  legend {
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  input,
+  select,
+  textarea {
+    width: 100%;
+    min-height: 44px;
+    border: 1px solid var(--jt-input-border);
+    border-radius: var(--jt-radius-sm);
+    padding: 0 12px;
+    font-size: 15px;
+    background: var(--jt-surface);
+  }
+
+  textarea {
+    padding: 10px 12px;
+    line-height: 1.5;
+    resize: vertical;
+  }
+
+  &.invalid input,
+  &.invalid select,
+  &.invalid textarea {
+    border-color: var(--jt-refuse-fg);
+  }
+}
+
+.field-error {
+  font-size: 13px;
+  color: var(--jt-refuse-fg);
+}
+
+.field-hint {
+  font-size: 13px;
+  color: var(--jt-muted);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+
+  .full {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Choix en « tuiles » (Stage / Emploi, CV / Lettre) */
+.choice-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+
+  legend {
+    padding: 0;
+    margin-bottom: 6px;
+  }
+
+  .choices {
+    display: flex;
+    gap: 8px;
+  }
+
+  label {
+    flex: 1;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border: 1px solid var(--jt-input-border);
+    border-radius: var(--jt-radius-sm);
+    font-size: 15px;
+    font-weight: 400;
+    cursor: pointer;
+
+    &:has(input:checked) {
+      border: 2px solid var(--jt-accent);
+      padding: 0 11px;
+    }
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Tableaux
+   -------------------------------------------------------------------------- */
+
+.table-card {
+  background: var(--jt-surface);
+  border: 1px solid var(--jt-border);
+  border-radius: var(--jt-radius);
+  overflow: hidden;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+
+  th,
+  td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--jt-border-soft);
+    text-align: left;
+    font-size: 14px;
+    vertical-align: middle;
+  }
+
+  thead th {
+    background: var(--jt-surface-alt);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--jt-muted);
+  }
+
+  tbody tr:last-child > * {
+    border-bottom: 0;
+  }
+
+  .num {
+    text-align: right;
+  }
+
+  a {
+    color: var(--jt-ink);
+    text-decoration: none;
+    &:hover {
+      color: var(--jt-accent);
+    }
+  }
+}
+
+.empty-state {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--jt-muted);
+  font-size: 15px;
+}
+
+/* --------------------------------------------------------------------------
+   Messages
+   -------------------------------------------------------------------------- */
+
+.alert {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border-radius: 10px;
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.5;
+
+  &.alert-error {
+    background: var(--jt-refuse-bg);
+    color: #7a1d14;
+  }
+  &.alert-success {
+    background: var(--jt-accepte-bg);
+    color: var(--jt-accepte-fg);
+  }
+
+  .alert-close {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font-weight: 600;
+  }
+}

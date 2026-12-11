@@ -1,0 +1,90 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <h1>CV et lettres</h1>
+      <p>Chaque version peut être liée à plusieurs candidatures.</p>
+    </div>
+  </div>
+
+  @if (info(); as i) {
+    <div class="alert alert-success" role="status">
+      <app-icon name="check" /> {{ i }}
+      <button type="button" class="alert-close" aria-label="Fermer" (click)="info.set(null)"><app-icon name="x" [size]="16" /></button>
+    </div>
+  }
+
+  <!-- Import -->
+  <section class="card upload">
+    <label class="dropzone" [class.over]="survol()" [class.has-file]="fichier()"
+      (dragover)="survoler($event, true)" (dragleave)="survoler($event, false)" (drop)="deposer($event)">
+      <input type="file" accept="application/pdf,.pdf" class="sr-only" (change)="choisir($event)" />
+      <app-icon name="upload" [size]="32" class="accent" />
+      @if (fichier(); as f) {
+        <strong>{{ f.name }}</strong>
+        <span class="muted small">{{ taille(f.size) }} · cliquez pour changer de fichier</span>
+      } @else {
+        <strong>Glissez un PDF ici</strong>
+        <span class="muted small">ou <span class="fake-link">parcourez vos fichiers</span> · PDF uniquement, 5 Mo maximum</span>
+      }
+      @if (erreurFichier(); as e) {
+        <span class="field-error" role="alert">{{ e }}</span>
+      }
+    </label>
+
+    <div class="upload-form">
+      <div class="field" [class.invalid]="erreurNom()">
+        <label for="d-nom">Nom de la version</label>
+        <input id="d-nom" type="text" placeholder="ex. CV — v4 data" [value]="nom()"
+          (input)="nom.set(valeur($event)); erreurNom.set(false)" />
+        @if (erreurNom()) { <span class="field-error">Donnez un nom à cette version.</span> }
+      </div>
+      <fieldset class="choice-group">
+        <legend>Type</legend>
+        <div class="choices">
+          <label><input type="radio" name="dtype" [checked]="type() === 'CV'" (change)="type.set('CV')" /> CV</label>
+          <label><input type="radio" name="dtype" [checked]="type() === 'LETTRE'" (change)="type.set('LETTRE')" /> Lettre</label>
+        </div>
+      </fieldset>
+      <button type="button" class="btn btn-primary btn-lg" (click)="importer()">Importer</button>
+    </div>
+  </section>
+
+  <!-- Listes -->
+  @for (s of sections(); track s.titre) {
+    <section class="doc-section">
+      <h2>{{ s.titre }} <span class="muted">· {{ s.docs.length }}</span></h2>
+      <div class="grid">
+        @for (d of s.docs; track d.id) {
+          <article class="card doc">
+            <div class="doc-top">
+              <span class="pdf">PDF</span>
+              <div class="doc-text">
+                <strong>{{ d.nom }}</strong>
+                <span class="muted small">Ajouté le {{ d.dateAjout | date: 'dd/MM/yyyy' }} · {{ taille(d.taille) }}</span>
+              </div>
+            </div>
+            <div class="doc-bottom">
+              <span class="muted small">
+                @switch (d.utilisations) {
+                  @case (0) { Pas encore utilisé }
+                  @case (1) { Utilisé dans 1 candidature }
+                  @default { Utilisé dans {{ d.utilisations }} candidatures }
+                }
+              </span>
+              <div class="doc-actions">
+                <button type="button" class="icon-btn" [attr.aria-label]="'Télécharger ' + d.nom" (click)="telecharger(d)">
+                  <app-icon name="download" [size]="18" [stroke]="2" />
+                </button>
+                <button type="button" class="icon-btn danger" [attr.aria-label]="'Supprimer ' + d.nom" (click)="supprimer(d)">
+                  <app-icon name="trash" [size]="18" [stroke]="2" />
+                </button>
+              </div>
+            </div>
+          </article>
+        } @empty {
+          <p class="muted">Aucun document pour l'instant.</p>
+        }
+      </div>
+    </section>
+  }
+</div>

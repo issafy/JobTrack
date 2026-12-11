@@ -1,0 +1,103 @@
+<div class="page">
+  <div class="page-header center">
+    <h1>Calendrier des entretiens</h1>
+    <div class="nav">
+      <button type="button" class="icon-btn big" aria-label="Mois précédent" (click)="moisPrecedent()">
+        <app-icon name="chevron-left" [size]="18" [stroke]="2" />
+      </button>
+      <span class="month" aria-live="polite">{{ mois() | date: 'MMMM y' }}</span>
+      <button type="button" class="icon-btn big" aria-label="Mois suivant" (click)="moisSuivant()">
+        <app-icon name="chevron-right" [size]="18" [stroke]="2" />
+      </button>
+      <button type="button" class="btn" (click)="aujourdhui()">Aujourd'hui</button>
+    </div>
+  </div>
+
+  <div class="columns">
+    <section class="calendar" aria-label="Mois">
+      <div class="weekdays">
+        @for (j of joursSemaine; track j) {
+          <span>{{ j }}</span>
+        }
+      </div>
+      <div class="grid">
+        @for (j of semaines(); track j.iso) {
+          <button type="button" class="day" [class.out]="!j.dansLeMois" [class.selected]="j.iso === selection()"
+            [attr.aria-label]="libelleJour(j)" [attr.aria-pressed]="j.iso === selection()" (click)="choisir(j)">
+            <span class="num" [class.today]="j.aujourdhui">{{ j.date.getDate() }}</span>
+            @for (e of entretiensDu(j.iso); track e.id) {
+              <span class="event" [class]="'event mode-' + e.mode.toLowerCase()">{{ e.heure }} {{ e.entreprise }}</span>
+            }
+          </button>
+        }
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card side-card">
+        <h2 class="card-title capitalize">{{ dateSelection() | date: 'EEEE d MMMM' }}</h2>
+
+        @for (e of entretiensSelection(); track e.id) {
+          <div class="detail">
+            <strong>{{ e.heure }} · {{ e.entreprise }}</strong>
+            <span class="muted">{{ e.poste }}</span>
+            <span class="muted">{{ libellesMode[e.mode] }} · {{ e.lieuOuLien }}</span>
+            @if (e.notes) { <span class="muted">{{ e.notes }}</span> }
+            <a [routerLink]="['/candidatures', e.candidatureId]">Ouvrir la candidature</a>
+          </div>
+        } @empty {
+          <p class="muted empty">Aucun entretien ce jour-là.</p>
+        }
+
+        @if (formulaireOuvert()) {
+          <form class="plan-form" [formGroup]="form" (ngSubmit)="planifier()" novalidate>
+            <div class="field" [class.invalid]="enErreur('candidatureId')">
+              <label for="p-cand">Candidature *</label>
+              <select id="p-cand" formControlName="candidatureId">
+                <option [ngValue]="0" disabled>Choisir…</option>
+                @for (c of candidaturesOuvertes(); track c.id) {
+                  <option [ngValue]="c.id">{{ c.libelle }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-grid">
+              <div class="field" [class.invalid]="enErreur('heure')">
+                <label for="p-heure">Heure *</label>
+                <input id="p-heure" type="time" formControlName="heure" />
+              </div>
+              <div class="field">
+                <label for="p-mode">Mode</label>
+                <select id="p-mode" formControlName="mode">
+                  @for (m of modes; track m) {
+                    <option [value]="m">{{ libellesMode[m] }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <div class="field" [class.invalid]="enErreur('lieuOuLien')">
+              <label for="p-lieu">Lieu ou lien *</label>
+              <input id="p-lieu" type="text" formControlName="lieuOuLien" />
+            </div>
+            <div class="field">
+              <label for="p-notes">Notes</label>
+              <input id="p-notes" type="text" formControlName="notes" />
+            </div>
+            <div class="form-actions">
+              <button type="button" class="btn" (click)="formulaireOuvert.set(false)">Annuler</button>
+              <button type="submit" class="btn btn-primary">Planifier</button>
+            </div>
+          </form>
+        } @else {
+          <button type="button" class="btn btn-primary" (click)="formulaireOuvert.set(true)">Planifier un entretien</button>
+        }
+      </section>
+
+      <section class="card side-card legend">
+        <h3>Légende</h3>
+        @for (m of modes; track m) {
+          <div class="legend-item"><span class="swatch" [class]="'swatch mode-' + m.toLowerCase()"></span>{{ libellesMode[m] }}</div>
+        }
+      </section>
+    </aside>
+  </div>
+</div>

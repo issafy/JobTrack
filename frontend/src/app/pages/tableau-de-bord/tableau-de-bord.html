@@ -1,0 +1,127 @@
+<div class="page">
+  <div class="page-header">
+    <div>
+      <p class="date">{{ aujourdhui | date: 'EEEE d MMMM y' }}</p>
+      <h1>Bonjour {{ utilisateur()?.prenom }}</h1>
+    </div>
+    <a routerLink="/candidatures/nouvelle" class="btn btn-primary">
+      <app-icon name="plus" [size]="18" [stroke]="2" /> Nouvelle candidature
+    </a>
+  </div>
+
+  <!-- Indicateurs -->
+  <div class="kpis">
+    <div class="card kpi">
+      <span class="kpi-label">Candidatures envoyées</span>
+      <span class="kpi-value">{{ stats().total }}</span>
+      <span class="kpi-sub">dont {{ envoisCeMois() }} ce mois-ci</span>
+    </div>
+    <div class="card kpi">
+      <span class="kpi-label">Taux d'entretien</span>
+      <span class="kpi-value">{{ stats().tauxEntretien | percent: '1.0-0' }}</span>
+      <span class="kpi-sub">{{ nbAvecEntretien() }} candidatures sur {{ stats().total }}</span>
+    </div>
+    <div class="card kpi">
+      <span class="kpi-label">Taux d'acceptation</span>
+      <span class="kpi-value">{{ stats().tauxAcceptation | percent: '1.0-0' }}</span>
+      <span class="kpi-sub">{{ stats().parStatut.ACCEPTE }} offre(s) acceptée(s)</span>
+    </div>
+    <div class="card kpi">
+      <span class="kpi-label">Relances à faire</span>
+      <span class="kpi-value warn">{{ relances().length }}</span>
+      <span class="kpi-sub">sans réponse depuis 10 jours</span>
+    </div>
+  </div>
+
+  <!-- Graphiques -->
+  <div class="duo">
+    <section class="card stack">
+      <h2 class="card-title">Répartition par statut</h2>
+      <div class="stacked" role="img" [attr.aria-label]="resumeRepartition()">
+        @for (r of repartition(); track r.statut) {
+          @if (r.nombre > 0) {
+            <span [style.flex]="r.nombre" [style.background]="r.couleur"></span>
+          }
+        }
+      </div>
+      <ul class="legend">
+        @for (r of repartition(); track r.statut) {
+          <li><span class="swatch" [style.background]="r.couleur"></span>{{ r.libelle }}<strong>{{ r.nombre }}</strong></li>
+        }
+      </ul>
+    </section>
+
+    <section class="card stack">
+      <h2 class="card-title">Envois par mois</h2>
+      <div class="bars" role="img" [attr.aria-label]="resumeBarres()">
+        @for (b of barres(); track b.mois) {
+          <div class="bar-col">
+            <span class="bar-val">{{ b.nombre }}</span>
+            <span class="bar" [class.current]="b.enCours" [style.height.px]="b.hauteur"></span>
+          </div>
+        }
+      </div>
+      <div class="bar-labels">
+        @for (b of barres(); track b.mois) {
+          <span>{{ b.mois }}@if (b.enCours) { (en cours)}</span>
+        }
+      </div>
+    </section>
+  </div>
+
+  <!-- Listes -->
+  <div class="duo">
+    <section class="card stack-sm">
+      <div class="section-head">
+        <h2 class="card-title">Prochains entretiens</h2>
+        <a routerLink="/calendrier">Voir le calendrier</a>
+      </div>
+      @if (prochainsEntretiens().length) {
+        <ul class="rows">
+          @for (e of prochainsEntretiens(); track e.id) {
+            <li>
+              <a [routerLink]="['/candidatures', e.candidatureId]" class="row-link">
+                <span class="date-box">
+                  <span class="m">{{ e.date | date: 'MMM' }}</span>
+                  <span class="d">{{ e.date | date: 'd' }}</span>
+                </span>
+                <span class="row-text">
+                  <strong>{{ e.entreprise }}</strong>
+                  <span class="muted">{{ e.poste }} · {{ e.date | date: 'HH:mm' }} · {{ e.modeLibelle }}</span>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="muted">Aucun entretien planifié.</p>
+      }
+    </section>
+
+    <section class="card stack-sm">
+      <div class="section-head">
+        <h2 class="card-title">Relances à faire</h2>
+        @if (relances().length) {
+          <span class="badge">{{ relances().length }}</span>
+        }
+      </div>
+      @if (relances().length) {
+        <ul class="rows">
+          @for (r of relances(); track r.candidature.id) {
+            <li>
+              <a [routerLink]="['/candidatures', r.candidature.id]" class="row-link">
+                <span class="row-text">
+                  <strong>{{ r.entreprise }}</strong>
+                  <span class="muted">{{ r.candidature.poste }} · envoyé le {{ r.candidature.dateEnvoi | date: 'd MMM' }}</span>
+                </span>
+                <span class="days">{{ r.jours }} jours</span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="muted">Rien à relancer pour l'instant.</p>
+      }
+    </section>
+  </div>
+</div>

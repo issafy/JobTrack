@@ -1,0 +1,103 @@
+<aside class="intro">
+  <a routerLink="/" class="brand"><app-logo [size]="40" /></a>
+  <div class="intro-text">
+    <h1>Toutes vos candidatures au même endroit.</h1>
+    <p>Suivez chaque envoi, retrouvez le CV et la lettre utilisés, planifiez vos entretiens et repérez les relances à faire.</p>
+    <ul>
+      @for (p of points; track p) {
+        <li><app-icon name="check" [stroke]="2" /> {{ p }}</li>
+      }
+    </ul>
+  </div>
+  <p class="foot">Projet académique · Angular + Spring Boot</p>
+</aside>
+
+<section class="panel">
+  <div class="card form-card">
+    <div class="tabs" role="tablist" aria-label="Connexion ou inscription">
+      <button type="button" role="tab" [attr.aria-selected]="mode() === 'connexion'" [class.on]="mode() === 'connexion'"
+        (click)="changerMode('connexion')">Connexion</button>
+      <button type="button" role="tab" [attr.aria-selected]="mode() === 'inscription'" [class.on]="mode() === 'inscription'"
+        (click)="changerMode('inscription')">Inscription</button>
+    </div>
+
+    @if (erreur(); as e) {
+      <div class="alert alert-error" role="alert"><app-icon name="alert" /> {{ e }}</div>
+    }
+
+    @if (mode() === 'connexion') {
+      <form [formGroup]="connexionForm" (ngSubmit)="seConnecter()" class="stack" novalidate>
+        <div class="heading">
+          <h2>Bon retour</h2>
+          <p class="muted">Connectez-vous pour retrouver vos candidatures.</p>
+        </div>
+
+        <div class="field" [class.invalid]="enErreur('connexion', 'email')">
+          <label for="login-email">Adresse e-mail</label>
+          <input id="login-email" type="email" formControlName="email" autocomplete="email" placeholder="prenom.nom@ecole.fr" />
+          @if (enErreur('connexion', 'email')) {
+            <span class="field-error">Saisissez une adresse e-mail valide.</span>
+          }
+        </div>
+
+        <div class="field" [class.invalid]="enErreur('connexion', 'motDePasse')">
+          <label for="login-pass">Mot de passe</label>
+          <input id="login-pass" type="password" formControlName="motDePasse" autocomplete="current-password" />
+          @if (enErreur('connexion', 'motDePasse')) {
+            <span class="field-error">Saisissez votre mot de passe.</span>
+          }
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" [disabled]="envoi()">Se connecter</button>
+        <p class="switch muted">
+          Pas encore de compte ?
+          <button type="button" class="link-btn" (click)="changerMode('inscription')">Créer un compte</button>
+        </p>
+      </form>
+    } @else {
+      <form [formGroup]="inscriptionForm" (ngSubmit)="sInscrire()" class="stack" novalidate>
+        <div class="heading">
+          <h2>Créer un compte</h2>
+          <p class="muted">Vos données ne sont visibles que par vous.</p>
+        </div>
+
+        <div class="form-grid">
+          <div class="field" [class.invalid]="enErreur('inscription', 'prenom')">
+            <label for="reg-prenom">Prénom</label>
+            <input id="reg-prenom" type="text" formControlName="prenom" autocomplete="given-name" />
+            @if (enErreur('inscription', 'prenom')) {
+              <span class="field-error">Champ obligatoire.</span>
+            }
+          </div>
+          <div class="field" [class.invalid]="enErreur('inscription', 'nom')">
+            <label for="reg-nom">Nom</label>
+            <input id="reg-nom" type="text" formControlName="nom" autocomplete="family-name" />
+            @if (enErreur('inscription', 'nom')) {
+              <span class="field-error">Champ obligatoire.</span>
+            }
+          </div>
+        </div>
+
+        <div class="field" [class.invalid]="enErreur('inscription', 'email')">
+          <label for="reg-email">Adresse e-mail</label>
+          <input id="reg-email" type="email" formControlName="email" autocomplete="email" />
+          @if (enErreur('inscription', 'email')) {
+            <span class="field-error">Saisissez une adresse e-mail valide.</span>
+          }
+        </div>
+
+        <div class="field" [class.invalid]="enErreur('inscription', 'motDePasse')">
+          <label for="reg-pass">Mot de passe</label>
+          <input id="reg-pass" type="password" formControlName="motDePasse" autocomplete="new-password" />
+          @if (enErreur('inscription', 'motDePasse')) {
+            <span class="field-error">8 caractères minimum.</span>
+          } @else {
+            <span class="field-hint">8 caractères minimum.</span>
+          }
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" [disabled]="envoi()">Créer mon compte</button>
+      </form>
+    }
+  </div>
+</section>

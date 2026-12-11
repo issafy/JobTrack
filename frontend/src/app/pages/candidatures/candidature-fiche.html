@@ -1,0 +1,230 @@
+<div class="page">
+  <a routerLink="/candidatures" class="back">
+    <app-icon name="chevron-left" [size]="16" [stroke]="2" /> Retour aux candidatures
+  </a>
+
+  @if (introuvable()) {
+    <div class="card empty-state">Cette candidature n'existe pas ou a été supprimée.</div>
+  } @else {
+    <!-- En-tête -->
+    <div class="head">
+      <div class="head-text">
+        @if (candidature(); as c) {
+          <div class="title-row">
+            <h1>{{ c.poste }}</h1>
+            <app-status-chip [statut]="c.statut" [large]="true" />
+          </div>
+          <p class="muted">
+            {{ entrepriseNom() }} · {{ typeLibelle() }} · envoyée le {{ c.dateEnvoi | date: 'dd/MM/yyyy' }}
+            @if (c.source) { via {{ c.source }} }
+          </p>
+        } @else {
+          <h1>Nouvelle candidature</h1>
+          <p class="muted">Elle sera créée avec le statut « Envoyé ».</p>
+        }
+      </div>
+
+      @if (candidature(); as c) {
+        <div class="transitions">
+          <span class="muted small">
+            @if (transitions().length) {
+              Depuis « {{ libellesStatut[c.statut] }} » :
+            } @else {
+              Statut final
+            }
+          </span>
+          <div class="transition-buttons">
+            @for (t of transitions(); track t) {
+              <button type="button" class="btn"
+                [class.btn-success]="t === 'ACCEPTE'" [class.danger]="t === 'REFUSE'"
+                (click)="changerStatut(t)">{{ libelleTransition(t) }}</button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (message(); as m) {
+      <div class="alert" [class.alert-success]="m.type === 'success'" [class.alert-error]="m.type === 'error'" role="status">
+        <app-icon [name]="m.type === 'success' ? 'check' : 'alert'" />
+        {{ m.texte }}
+        <button type="button" class="alert-close" aria-label="Fermer" (click)="message.set(null)">
+          <app-icon name="x" [size]="16" />
+        </button>
+      </div>
+    }
+
+    <div class="columns">
+      <!-- Formulaire -->
+      <form class="card main" [formGroup]="form" (ngSubmit)="enregistrer()" novalidate>
+        <h2 class="card-title">Informations</h2>
+
+        <div class="form-grid">
+          <div class="field full" [class.invalid]="enErreur('poste')">
+            <label for="c-poste">Poste *</label>
+            <input id="c-poste" type="text" formControlName="poste" />
+            @if (enErreur('poste')) { <span class="field-error">Indiquez l'intitulé du poste.</span> }
+          </div>
+
+          <div class="field" [class.invalid]="enErreur('entrepriseId')">
+            <label for="c-ent">Entreprise *</label>
+            <select id="c-ent" formControlName="entrepriseId">
+              <option [ngValue]="0" disabled>Choisir…</option>
+              @for (e of entreprises(); track e.id) {
+                <option [ngValue]="e.id">{{ e.nom }}</option>
+              }
+            </select>
+            @if (enErreur('entrepriseId')) {
+              <span class="field-error">Choisissez une entreprise (ou <a routerLink="/entreprises">ajoutez-la</a>).</span>
+            }
+          </div>
+
+          <fieldset class="choice-group">
+            <legend>Type</legend>
+            <div class="choices">
+              <label><input type="radio" formControlName="type" value="STAGE" /> Stage</label>
+              <label><input type="radio" formControlName="type" value="EMPLOI" /> Emploi</label>
+            </div>
+          </fieldset>
+
+          <div class="field" [class.invalid]="enErreur('dateEnvoi')">
+            <label for="c-date">Date d'envoi *</label>
+            <input id="c-date" type="date" formControlName="dateEnvoi" />
+          </div>
+
+          <div class="field">
+            <label for="c-source">Source</label>
+            <input id="c-source" type="text" formControlName="source" placeholder="Site carrière, LinkedIn…" />
+          </div>
+
+          <div class="field full">
+            <label for="c-notes">Notes</label>
+            <textarea id="c-notes" rows="4" formControlName="notes"></textarea>
+          </div>
+        </div>
+
+        <h3 class="sub">Documents liés</h3>
+        <div class="form-grid">
+          <div class="field">
+            <label for="c-cv">CV</label>
+            <select id="c-cv" formControlName="cvId">
+              <option [ngValue]="null">Aucun</option>
+              @for (d of cvs(); track d.id) {
+                <option [ngValue]="d.id">{{ d.nom }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="c-lettre">Lettre</label>
+            <select id="c-lettre" formControlName="lettreId">
+              <option [ngValue]="null">Aucune</option>
+              @for (d of lettres(); track d.id) {
+                <option [ngValue]="d.id">{{ d.nom }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          @if (candidature()) {
+            <button type="button" class="btn btn-danger-text" (click)="supprimer()">Supprimer la candidature</button>
+          } @else {
+            <a routerLink="/candidatures" class="btn">Annuler</a>
+          }
+          <button type="submit" class="btn btn-primary">
+            {{ candidature() ? 'Enregistrer' : 'Créer la candidature' }}
+          </button>
+        </div>
+      </form>
+
+      <!-- Colonne de droite : seulement pour une candidature existante -->
+      @if (candidature()) {
+        <div class="side">
+          <section class="card side-card">
+            <div class="side-head">
+              <h2 class="card-title">Entretiens</h2>
+              @if (!ajoutEntretienOuvert()) {
+                <button type="button" class="btn btn-sm" (click)="ajoutEntretienOuvert.set(true)">
+                  <app-icon name="plus" [size]="16" [stroke]="2" /> Ajouter
+                </button>
+              }
+            </div>
+
+            @if (ajoutEntretienOuvert()) {
+              <form class="entretien-form" [formGroup]="entretienForm" (ngSubmit)="ajouterEntretien()" novalidate>
+                <div class="form-grid">
+                  <div class="field" [class.invalid]="enErreur('date', entretienForm)">
+                    <label for="e-date">Date *</label>
+                    <input id="e-date" type="date" formControlName="date" />
+                  </div>
+                  <div class="field" [class.invalid]="enErreur('heure', entretienForm)">
+                    <label for="e-heure">Heure *</label>
+                    <input id="e-heure" type="time" formControlName="heure" />
+                  </div>
+                  <div class="field full">
+                    <label for="e-mode">Mode</label>
+                    <select id="e-mode" formControlName="mode">
+                      @for (m of modes; track m) {
+                        <option [value]="m">{{ libellesMode[m] }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="field full" [class.invalid]="enErreur('lieuOuLien', entretienForm)">
+                    <label for="e-lieu">Lieu ou lien *</label>
+                    <input id="e-lieu" type="text" formControlName="lieuOuLien" />
+                  </div>
+                  <div class="field full">
+                    <label for="e-notes">Notes</label>
+                    <input id="e-notes" type="text" formControlName="notes" />
+                  </div>
+                </div>
+                @if (candidature()?.statut === 'ENVOYE') {
+                  <p class="field-hint">La candidature passera au statut « Entretien ».</p>
+                }
+                <div class="form-actions">
+                  <button type="button" class="btn btn-sm" (click)="ajoutEntretienOuvert.set(false)">Annuler</button>
+                  <button type="submit" class="btn btn-sm btn-primary">Ajouter l'entretien</button>
+                </div>
+              </form>
+            }
+
+            @for (e of entretiens(); track e.id) {
+              <div class="entretien">
+                <div class="entretien-top">
+                  <span class="entretien-date">{{ e.date | date: 'EEE d MMM · HH:mm' }}</span>
+                  <span class="tag" [class.past]="e.passe">{{ e.passe ? 'Passé' : 'À venir' }}</span>
+                </div>
+                <span class="muted">{{ libellesMode[e.mode] }} · {{ e.lieuOuLien }}</span>
+                @if (e.notes) { <span class="muted">{{ e.notes }}</span> }
+                <button type="button" class="link-danger" (click)="supprimerEntretien(e.id)">Supprimer</button>
+              </div>
+            } @empty {
+              @if (!ajoutEntretienOuvert()) { <p class="muted small">Aucun entretien pour l'instant.</p> }
+            }
+          </section>
+
+          <section class="card side-card">
+            <h2 class="card-title">Historique du statut</h2>
+            <ol class="timeline">
+              @for (h of historique(); track h.id) {
+                <li>
+                  <span class="dot"></span>
+                  <div>
+                    <strong>
+                      @if (h.ancienStatut) {
+                        {{ libellesStatut[h.ancienStatut] }} → {{ libellesStatut[h.nouveauStatut] }}
+                      } @else {
+                        Créée — {{ libellesStatut[h.nouveauStatut] }}
+                      }
+                    </strong>
+                    <span class="muted small">{{ h.date | date: 'dd/MM/yyyy' }}</span>
+                  </div>
+                </li>
+              }
+            </ol>
+          </section>
+        </div>
+      }
+    </div>
+  }
+</div>

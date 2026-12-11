@@ -1,0 +1,157 @@
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <app-logo />
+    <nav aria-label="Sections" class="sections">
+      <a routerLink="/" fragment="fonctionnalites">Fonctionnalités</a>
+      <a routerLink="/" fragment="statuts">Suivi des statuts</a>
+      <a routerLink="/" fragment="etapes">Comment ça marche</a>
+    </nav>
+    <div class="actions">
+      <a routerLink="/connexion" class="btn-link">Se connecter</a>
+      <a routerLink="/connexion" [queryParams]="{ mode: 'inscription' }" class="btn btn-dark">Créer un compte</a>
+    </div>
+  </div>
+</header>
+
+<!-- Héros -->
+<section class="wrap hero">
+  <div class="hero-text">
+    <span class="eyebrow">Pour les étudiants en recherche de stage ou d'emploi</span>
+    <h1>Ne perdez plus le fil de vos candidatures.</h1>
+    <p class="lead">
+      Vos envois sont éparpillés entre mails, fichiers et notes ? JobTrack réunit chaque candidature, son
+      entreprise, le CV et la lettre envoyés, vos entretiens et vos relances, dans un seul espace.
+    </p>
+    <div class="cta-row">
+      <a routerLink="/connexion" [queryParams]="{ mode: 'inscription' }" class="btn btn-primary btn-xl">
+        Commencer gratuitement <app-icon name="arrow-right" [size]="18" [stroke]="2" />
+      </a>
+      <a routerLink="/" fragment="fonctionnalites" class="btn btn-xl">Voir les fonctionnalités</a>
+    </div>
+  </div>
+
+  <div class="preview" aria-hidden="true">
+    <div class="preview-card">
+      <div class="preview-head">
+        <span class="display">Tableau de bord</span>
+        <span class="muted small">Aperçu</span>
+      </div>
+      <div class="preview-kpis">
+        <div><span class="small muted">Envoyées</span><strong class="display">24</strong></div>
+        <div><span class="small muted">Taux d'entretien</span><strong class="display">42 %</strong></div>
+        <div><span class="small muted">À relancer</span><strong class="display warn">3</strong></div>
+      </div>
+      <ul class="preview-list">
+        <li><div><strong>Stage développeur Angular</strong><span class="small muted">Atlas Numérique</span></div><app-status-chip statut="ENTRETIEN" /></li>
+        <li><div><strong>Développeur Java junior</strong><span class="small muted">Kerval Banque · relance à faire</span></div><app-status-chip statut="ENVOYE" /></li>
+        <li><div><strong>Stage backend Spring Boot</strong><span class="small muted">Vectis Logiciels</span></div><app-status-chip statut="ACCEPTE" /></li>
+      </ul>
+    </div>
+    <p class="preview-note">Aperçu avec des données de démonstration</p>
+  </div>
+</section>
+
+<!-- Problèmes -->
+<section class="band">
+  <div class="wrap problems">
+    @for (p of problemes; track p.titre) {
+      <div class="problem">
+        <span class="without">Sans JobTrack</span>
+        <h2>{{ p.titre }}</h2>
+        <p>{{ p.texte }}</p>
+      </div>
+    }
+  </div>
+</section>
+
+<!-- Fonctionnalités -->
+<section id="fonctionnalites" class="wrap section">
+  <div class="section-head">
+    <h2 class="h2">Tout ce qu'il faut pour mener sa recherche.</h2>
+    <p class="lead">Six outils simples, pensés pour une recherche de stage ou de premier emploi.</p>
+  </div>
+  <div class="features">
+    @for (f of fonctionnalites; track f.titre) {
+      <article class="feature">
+        <span class="feature-icon" [class]="'feature-icon ton-' + f.ton"><app-icon [name]="f.icon" [size]="22" /></span>
+        <h3>{{ f.titre }}</h3>
+        <p>{{ f.texte }}</p>
+      </article>
+    }
+  </div>
+</section>
+
+<!-- Statuts -->
+<section id="statuts" class="band">
+  <div class="wrap split">
+    <div class="split-text">
+      <h2 class="h2">Un statut clair pour chaque candidature.</h2>
+      <p class="lead">
+        Une candidature commence « envoyée ». Dès que vous ajoutez un entretien, elle passe en « entretien ».
+        Chaque changement est daté, pour garder l'historique complet.
+      </p>
+    </div>
+    <div class="flow-wrap">
+      <div class="flow">
+        <app-status-chip statut="ENVOYE" [large]="true" />
+        <app-icon name="arrow-right" class="muted" />
+        <app-status-chip statut="ENTRETIEN" [large]="true" />
+        <app-icon name="arrow-right" class="muted" />
+        <div class="flow-end">
+          <app-status-chip statut="ACCEPTE" [large]="true" />
+          <app-status-chip statut="REFUSE" [large]="true" />
+        </div>
+      </div>
+      <p class="small muted">Une candidature envoyée peut aussi passer directement à « accepté » ou « refusé ».</p>
+    </div>
+  </div>
+</section>
+
+<!-- Étapes -->
+<section id="etapes" class="wrap section">
+  <h2 class="h2">Prêt en quatre étapes.</h2>
+  <ol class="steps">
+    @for (e of etapes; track e.titre; let i = $index) {
+      <li>
+        <span class="step-num">0{{ i + 1 }}</span>
+        <h3>{{ e.titre }}</h3>
+        <p>{{ e.texte }}</p>
+      </li>
+    }
+  </ol>
+</section>
+
+<!-- Confidentialité -->
+<section class="wrap privacy-wrap">
+  <div class="privacy">
+    <span class="privacy-icon"><app-icon name="lock" [size]="26" /></span>
+    <div>
+      <h2>Vos données ne regardent que vous</h2>
+      <p>
+        Votre mot de passe est stocké sous forme hachée, jamais en clair. Chaque compte n'accède qu'à ses propres
+        candidatures, entreprises et documents.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- Appel final -->
+<section class="final">
+  <div class="wrap final-inner">
+    <div>
+      <h2 class="h2">Votre prochaine candidature mérite un suivi.</h2>
+      <p class="lead">Créez votre compte et enregistrez votre premier envoi en quelques minutes.</p>
+    </div>
+    <div class="cta-row">
+      <a routerLink="/connexion" [queryParams]="{ mode: 'inscription' }" class="btn btn-primary btn-xl">Créer un compte</a>
+      <a routerLink="/connexion" class="btn btn-xl btn-outline-light">Se connecter</a>
+    </div>
+  </div>
+</section>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <span>JobTrack · projet académique, {{ annee }}</span>
+    <span>Angular · Spring Boot</span>
+  </div>
+</footer>

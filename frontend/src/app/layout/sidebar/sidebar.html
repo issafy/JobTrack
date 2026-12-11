@@ -1,0 +1,27 @@
+<nav class="sidebar" aria-label="Navigation principale">
+  <a routerLink="/tableau-de-bord" class="brand"><app-logo /></a>
+
+  <ul class="links">
+    @for (item of items(); track item.path) {
+      <li>
+        <a [routerLink]="item.path" routerLinkActive="active" class="link">
+          <app-icon [name]="item.icon" />
+          {{ item.label }}
+          @if (item.path === '/candidatures') {
+            <span class="count">{{ nbCandidatures() }}</span>
+          }
+        </a>
+      </li>
+    }
+  </ul>
+
+  @if (utilisateur(); as u) {
+    <div class="user">
+      <span class="avatar">{{ initiales() }}</span>
+      <div class="who">
+        <span class="name">{{ u.prenom }} {{ u.nom }}</span>
+        <button type="button" class="logout" (click)="deconnexion()">Se déconnecter</button>
+      </div>
+    </div>
+  }
+</nav>
