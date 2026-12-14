@@ -1,0 +1,24 @@
+package com.jobtrack.controllers;
+
+import com.jobtrack.dto.UtilisateurResponse;
+import com.jobtrack.services.UtilisateurCourantService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/utilisateurs")
+@RequiredArgsConstructor
+public class UtilisateurController {
+
+    private final UtilisateurCourantService utilisateurs;
+
+    /** GET /api/utilisateurs/moi : profil de l'utilisateur connecté (créé au premier appel). */
+    @GetMapping("/moi")
+    public UtilisateurResponse moi(@AuthenticationPrincipal Jwt jwt) {
+        return UtilisateurResponse.de(utilisateurs.depuis(jwt));
+    }
+}
