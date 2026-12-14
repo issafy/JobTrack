@@ -1,0 +1,199 @@
+/* Charte JobTrack appliquée au thème keycloak.v2 (mêmes valeurs que frontend/src/styles.scss). */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap");
+
+:root {
+  --jt-bg: #f4f3ef;
+  --jt-surface: #ffffff;
+  --jt-sidebar: #17191f;
+  --jt-ink: #17191f;
+  --jt-muted: #5a5f6b;
+  --jt-border: #e2e0d8;
+  --jt-input-border: #cfccc2;
+  --jt-accent: #2b50d8;
+  --jt-accent-hover: #1c3aa6;
+  --jt-accent-soft: #e8edfb;
+  --jt-accent-light: #8fa6f5;
+  --jt-danger: #a3261b;
+  --jt-font: "Inter", system-ui, sans-serif;
+  --jt-font-display: "Space Grotesk", "Inter", sans-serif;
+  --jt-radius: 12px;
+  --jt-radius-sm: 8px;
+
+  /* Variables PatternFly 5 utilisées par les composants Keycloak */
+  --pf-v5-global--FontFamily--text: var(--jt-font);
+  --pf-v5-global--FontFamily--heading: var(--jt-font-display);
+  --pf-v5-global--primary-color--100: var(--jt-accent);
+  --pf-v5-global--primary-color--200: var(--jt-accent-hover);
+  --pf-v5-global--link--Color: var(--jt-accent);
+  --pf-v5-global--link--Color--hover: var(--jt-accent-hover);
+  --pf-v5-global--BorderRadius--sm: var(--jt-radius-sm);
+}
+
+/* ---- Mise en page : présentation à gauche, formulaire à droite ---- */
+html.login-pf { background: var(--jt-bg); }
+body.jt-body {
+  display: grid;
+  grid-template-columns: minmax(320px, 5fr) 7fr;
+  min-height: 100vh;
+  margin: 0;
+  background: var(--jt-bg) !important;
+  font-family: var(--jt-font);
+  color: var(--jt-ink);
+  -webkit-font-smoothing: antialiased;
+}
+body.jt-body .pf-v5-c-login {
+  background: var(--jt-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 32px 16px;
+}
+body.jt-body .pf-v5-c-login__container {
+  width: 100%;
+  max-width: 440px;
+  display: block;
+  padding: 0;
+}
+
+/* Logo Keycloak d'origine : remplacé par le panneau de gauche */
+body.jt-body #kc-header { display: none; }
+
+/* ---- Panneau de présentation ---- */
+.jt-intro {
+  background: var(--jt-sidebar);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 40px 48px;
+}
+.jt-brand { display: inline-flex; align-items: center; gap: 10px; }
+.jt-mark {
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 26%;
+  background: var(--jt-accent);
+  color: #fff;
+}
+.jt-word { font-family: var(--jt-font-display); font-weight: 700; font-size: 24px; }
+.jt-intro-text h2 {
+  font-family: var(--jt-font-display);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 0 0 16px;
+  max-width: 14ch;
+}
+.jt-intro-text p { color: #c9ccd4; font-size: 15px; line-height: 1.6; max-width: 40ch; margin: 0 0 24px; }
+.jt-intro-text ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.jt-intro-text li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #e6e7eb; }
+.jt-intro-text li::before {
+  content: "";
+  width: 18px; height: 18px; flex: none;
+  border-radius: 50%;
+  background: var(--jt-accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / 11px no-repeat;
+}
+.jt-foot { color: #8a8f9b; font-size: 12px; margin: 0; }
+
+/* ---- Carte du formulaire ---- */
+body.jt-body .pf-v5-c-login__main {
+  background: var(--jt-surface);
+  border: 1px solid var(--jt-border);
+  border-radius: var(--jt-radius);
+  box-shadow: 0 1px 2px rgba(23, 25, 31, 0.04), 0 8px 24px rgba(23, 25, 31, 0.06);
+  margin: 0;
+}
+/* Barre bleue Keycloak en haut de la carte */
+body.jt-body .pf-v5-c-login__main-header { border-top: 0; }
+
+/* Sélecteur de langue masqué : l'interface est en français */
+body.jt-body .pf-v5-c-login__main-header-utilities { display: none; }
+body.jt-body .pf-v5-c-login__main-header { padding: 32px 32px 0; }
+body.jt-body .pf-v5-c-login__main-body { padding: 24px 32px; }
+body.jt-body .pf-v5-c-login__main-footer { padding: 0 32px 24px; }
+body.jt-body #kc-page-title {
+  font-family: var(--jt-font-display);
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--jt-ink);
+}
+
+/* Champs */
+body.jt-body .pf-v5-c-form__label-text { font-weight: 500; font-size: 14px; color: var(--jt-ink); }
+/* Bordure complète sur TOUS les champs (PatternFly n'en dessine parfois que le bas) */
+body.jt-body .pf-v5-c-form-control {
+  border: 1px solid var(--jt-input-border);
+  border-radius: var(--jt-radius-sm);
+  background: var(--jt-surface);
+}
+body.jt-body .pf-v5-c-form-control::before,
+body.jt-body .pf-v5-c-form-control::after { display: none; }
+body.jt-body .pf-v5-c-form-control input:focus,
+body.jt-body .pf-v5-c-form-control select:focus { outline: none; }
+body.jt-body .pf-v5-c-form-control:focus-within {
+  border-color: var(--jt-accent);
+  box-shadow: 0 0 0 3px var(--jt-accent-soft);
+}
+body.jt-body .pf-v5-c-form-control.pf-m-error,
+body.jt-body .pf-v5-c-form-control:has([aria-invalid="true"]) { border-color: var(--jt-danger); }
+/* Champ mot de passe + bouton « œil » : une seule bordure autour des deux */
+body.jt-body .pf-v5-c-input-group .pf-v5-c-form-control { border-radius: var(--jt-radius-sm) 0 0 var(--jt-radius-sm); }
+body.jt-body .pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  border: 1px solid var(--jt-input-border);
+  border-left: 0;
+  border-radius: 0 var(--jt-radius-sm) var(--jt-radius-sm) 0;
+}
+body.jt-body .pf-v5-c-button.pf-m-control::after { display: none; }
+body.jt-body .pf-v5-c-form-control > input,
+body.jt-body .pf-v5-c-form-control > select { font-size: 15px; padding-block: 10px; }
+
+/* Boutons */
+body.jt-body .pf-v5-c-button.pf-m-primary {
+  background: var(--jt-accent);
+  border-radius: var(--jt-radius-sm);
+  font-weight: 600;
+  font-size: 15px;
+  padding-block: 11px;
+}
+body.jt-body .pf-v5-c-button.pf-m-primary:hover,
+body.jt-body .pf-v5-c-button.pf-m-primary:focus { background: var(--jt-accent-hover); }
+body.jt-body .pf-v5-c-button.pf-m-secondary {
+  border-radius: var(--jt-radius-sm);
+  color: var(--jt-accent);
+  --pf-v5-c-button--after--BorderColor: var(--jt-accent);
+}
+body.jt-body a { color: var(--jt-accent); font-weight: 500; }
+body.jt-body a:hover { color: var(--jt-accent-hover); }
+
+/* Messages d'erreur / d'information */
+body.jt-body .pf-v5-c-alert { border-radius: var(--jt-radius-sm); }
+body.jt-body .pf-v5-c-helper-text__item.pf-m-error,
+body.jt-body .kc-feedback-text.pf-m-error { color: var(--jt-danger); }
+
+/* Lien « Pas encore de compte ? » */
+body.jt-body #kc-registration-container,
+body.jt-body #kc-info { text-align: center; color: var(--jt-muted); font-size: 14px; }
+
+/* ---- Téléphone : formulaire seul ---- */
+@media (max-width: 860px) {
+  body.jt-body { grid-template-columns: 1fr; }
+  .jt-intro { display: none; }
+  body.jt-body .pf-v5-c-login { padding: 24px 16px; align-items: flex-start; }
+  body.jt-body #kc-header {
+    display: block;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  body.jt-body #kc-header-wrapper {
+    font-family: var(--jt-font-display);
+    font-weight: 700;
+    font-size: 26px;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--jt-ink) !important; /* le thème parent force du blanc */
+  }
+  body.jt-body .pf-v5-c-login__main-header,
+  body.jt-body .pf-v5-c-login__main-body,
+  body.jt-body .pf-v5-c-login__main-footer { padding-inline: 20px; }
+}

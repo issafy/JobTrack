@@ -68,6 +68,12 @@ public class GestionnaireErreurs {
         return reponse(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
+    /** Keycloak a refusé le refreshToken. */
+    @ExceptionHandler(AuthentificationException.class)
+    public ResponseEntity<ErreurApi> authentification(AuthentificationException ex) {
+        return reponse(HttpStatus.UNAUTHORIZED, ex.getMessage());
+    }
+
     /** Paramètre de requête refusé (ex. tri sur un champ inconnu). */
     @ExceptionHandler(RequeteInvalideException.class)
     public ResponseEntity<ErreurApi> requeteInvalide(RequeteInvalideException ex) {

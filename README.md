@@ -23,7 +23,7 @@ cd backend && ./mvnw spring-boot:run
 #    sans MySQL :  ./mvnw spring-boot:run -Dspring-boot.run.profiles=h2
 ```
 
-Le premier démarrage de Keycloak prend ~1 minute. Le royaume est importé depuis `keycloak/realm-jobtrack.json`.
+Le premier démarrage de Keycloak prend ~1 minute. Le royaume est importé depuis `keycloak/realm-jobtrack.json`, **uniquement s'il n'existe pas encore**. Après une modification de ce fichier (nouveau client, thème…), il faut repartir d'une base vide : `docker compose down -v && docker compose up -d` (efface aussi les comptes créés).
 
 | Accès | Identifiants |
 |---|---|
@@ -45,6 +45,26 @@ curl -s http://localhost:8081/realms/jobtrack/protocol/openid-connect/token \
 ```
 
 Tests : `cd backend && ./mvnw test`.
+
+## Connexion et inscription
+
+L'API redirige vers les pages Keycloak, aux couleurs de JobTrack (thème `keycloak/themes/jobtrack`). Le mot de passe est saisi sur Keycloak : ni l'API ni Angular ne le voient.
+
+| Endpoint | Rôle |
+|---|---|
+| `GET /api/auth/login` | Redirige vers la page de connexion |
+| `GET /api/auth/register` | Redirige vers la page d'inscription |
+| `GET /api/auth/callback` | Retour de Keycloak (appelé par Keycloak, pas par le frontend) |
+| `POST /api/auth/refresh` | Corps `{ "refreshToken": "…" }` → nouveaux jetons |
+| `GET /api/auth/logout?idToken=…` | Ferme la session Keycloak et revient sur `http://localhost:4200/` |
+
+**Côté Angular**
+1. Les boutons « Se connecter » et « Créer un compte » font une navigation complète (`window.location.href`) vers `/api/auth/login` ou `/api/auth/register`, pas un appel `HttpClient`.
+2. Après la connexion, le navigateur arrive sur `http://localhost:4200/auth/callback#accessToken=…&refreshToken=…&idToken=…&expiresIn=900`. La page `auth/callback` lit le fragment (`#…`), garde les jetons, efface le fragment de l'URL, puis appelle `GET /api/utilisateurs/moi`.
+3. Chaque appel à l'API envoie `Authorization: Bearer <accessToken>`. Le jeton dure 15 minutes : avant expiration, appeler `POST /api/auth/refresh`.
+4. En cas d'échec ou d'annulation, le navigateur arrive sur `/connexion?erreur=<message>`, avec un message à afficher.
+
+Le thème se modifie dans `keycloak/themes/jobtrack/login` : `resources/css/jobtrack.css` pour le style, `messages/messages_fr.properties` pour les textes. En `start-dev`, il suffit de recharger la page Keycloak.
 
 ## Architecture
 
@@ -96,7 +116,7 @@ Branches : `feature/<module>`, fusion dans `main` **chaque soir**.
 
 ## Écarts avec le cahier des charges
 
-- **Keycloak remplace** `POST /api/auth/register|login` et BCrypt : l'inscription et la connexion passent par les pages Keycloak, qui hachent elles-mêmes les mots de passe. L'API reste sécurisée par JWT.
+- **Keycloak remplace** `POST /api/auth/register|login` et BCrypt : `GET /api/auth/login` et `/register` redirigent vers les pages Keycloak (thème JobTrack), qui hachent elles-mêmes les mots de passe. L'API reste sécurisée par JWT.
 - Endpoints ajoutés : `GET /api/candidatures/relances`, ainsi que des filtres `GET /api/entretiens?debut=&fin=` et `GET /api/candidatures?statut=&entrepriseId=&q=`.
 - Supprimer un document utilisé le détache des candidatures concernées. Supprimer une candidature supprime aussi ses entretiens et son historique.
 - Modèle de données et corrections du diagramme de classes : [`docs/modele-et-flux.md`](docs/modele-et-flux.md).

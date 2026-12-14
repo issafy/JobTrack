@@ -17,7 +17,8 @@ import java.nio.charset.StandardCharsets;
  * L'API est un « OAuth2 Resource Server » : Keycloak émet les jetons JWT (inscription, connexion,
  * mots de passe), Spring vérifie seulement leur signature et leur émetteur (issuer-uri).
  *
- * Publics : Swagger, la console H2 et la page d'erreur. Tout le reste exige un jeton.
+ * Publics : connexion/inscription (/api/auth/**), Swagger, la console H2 et la page d'erreur.
+ * Tout le reste exige un jeton.
  */
 @Configuration
 public class SecurityConfig {
@@ -30,6 +31,7 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .headers(h -> h.frameOptions(f -> f.sameOrigin())) // console H2 (iframes)
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/h2-console/**").permitAll()
                         .requestMatchers("/error").permitAll()

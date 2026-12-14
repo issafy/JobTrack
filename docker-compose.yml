@@ -37,6 +37,8 @@ services:
       - "8081:8080"
     volumes:
       - ./keycloak/realm-jobtrack.json:/opt/keycloak/data/import/realm-jobtrack.json:ro
+      # Thème de connexion JobTrack (en start-dev, les modifications sont visibles sans redémarrer)
+      - ./keycloak/themes/jobtrack:/opt/keycloak/themes/jobtrack:ro
     depends_on:
       mysql:
         condition: service_healthy
