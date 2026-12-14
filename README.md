@@ -58,11 +58,13 @@ L'API redirige vers les pages Keycloak, aux couleurs de JobTrack (thème `keyclo
 | `POST /api/auth/refresh` | Corps `{ "refreshToken": "…" }` → nouveaux jetons |
 | `GET /api/auth/logout?idToken=…` | Ferme la session Keycloak et revient sur `http://localhost:4200/` |
 
-**Côté Angular**
-1. Les boutons « Se connecter » et « Créer un compte » font une navigation complète (`window.location.href`) vers `/api/auth/login` ou `/api/auth/register`, pas un appel `HttpClient`.
-2. Après la connexion, le navigateur arrive sur `http://localhost:4200/auth/callback#accessToken=…&refreshToken=…&idToken=…&expiresIn=900`. La page `auth/callback` lit le fragment (`#…`), garde les jetons, efface le fragment de l'URL, puis appelle `GET /api/utilisateurs/moi`.
-3. Chaque appel à l'API envoie `Authorization: Bearer <accessToken>`. Le jeton dure 15 minutes : avant expiration, appeler `POST /api/auth/refresh`.
-4. En cas d'échec ou d'annulation, le navigateur arrive sur `/connexion?erreur=<message>`, avec un message à afficher.
+**Côté Angular** (déjà branché)
+- `ng serve` redirige `/api/**` vers `http://localhost:8080` (`frontend/proxy.conf.json`) : le frontend appelle toujours des URL relatives (`/api/...`).
+- Les liens « Se connecter » / « Créer un compte » de l'accueil et la page `/connexion` mènent à `/api/auth/login` et `/api/auth/register` par une navigation complète, pas par `HttpClient`.
+- La page `auth/callback` lit les jetons dans le fragment (`#accessToken=…`), les retire aussitôt de l'URL, les garde dans `sessionStorage`, charge `GET /api/utilisateurs/moi`, puis ouvre le tableau de bord. En cas d'échec ou d'annulation, elle renvoie vers `/connexion?erreur=<message>`, qui affiche le message.
+- `core/auth.interceptor.ts` ajoute `Authorization: Bearer …` à chaque appel `/api/**`. Il rafraîchit le jeton (15 min) avant son expiration, ou après un 401, et rejoue la requête.
+- La session survit à un rechargement de page, pas à la fermeture de l'onglet. « Se déconnecter » ferme aussi la session Keycloak.
+- Seuls l'utilisateur et la connexion viennent de l'API. Les candidatures, entreprises, etc. restent sur les données de démo (`core/services/README.md`).
 
 Le thème se modifie dans `keycloak/themes/jobtrack/login` : `resources/css/jobtrack.css` pour le style, `messages/messages_fr.properties` pour les textes. En `start-dev`, il suffit de recharger la page Keycloak.
 

@@ -1,8 +1,11 @@
 import { registerLocaleData } from '@angular/common';
 import localeFr from '@angular/common/locales/fr';
-import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { ApplicationConfig, inject, LOCALE_ID, provideAppInitializer, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { routes } from './app.routes';
+import { authInterceptor } from './core/auth.interceptor';
+import { AuthService } from './core/services/auth.service';
 
 // Dates et nombres au format français (DatePipe, DecimalPipe, PercentPipe…)
 registerLocaleData(localeFr);
@@ -18,6 +21,9 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ anchorScrolling: 'enabled', scrollPositionRestoration: 'enabled' }),
     ),
     { provide: LOCALE_ID, useValue: 'fr' },
-    // Avec l'API : provideHttpClient(withInterceptors([authInterceptor]))
+    // Appels à l'API (/api/…, redirigés vers Spring par proxy.conf.json avec ng serve) avec le jeton
+    provideHttpClient(withInterceptors([authInterceptor])),
+    // Après un rechargement de page : retrouver la session avant d'activer les routes protégées
+    provideAppInitializer(() => inject(AuthService).restaurer()),
   ],
 };

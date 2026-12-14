@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Role } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
 import { CandidatureService } from '../../core/services/candidature.service';
@@ -35,7 +35,6 @@ const NAV: NavItem[] = [
 })
 export class Sidebar {
   private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
   private readonly candidatures = inject(CandidatureService).candidatures;
 
   readonly utilisateur = this.auth.utilisateur;
@@ -44,7 +43,7 @@ export class Sidebar {
   readonly nbCandidatures = computed(() => this.candidatures().length);
 
   deconnexion(): void {
+    // Ferme aussi la session Keycloak, puis revient sur la page d'accueil
     this.auth.deconnexion();
-    this.router.navigateByUrl('/');
   }
 }

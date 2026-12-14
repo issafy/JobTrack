@@ -9,6 +9,12 @@ export const authGuard: CanActivateFn = () => {
   return auth.connecte() ? true : inject(Router).createUrlTree(['/connexion']);
 };
 
+/** Page de connexion : inutile si l'on est déjà connecté. */
+export const inviteGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  return auth.connecte() ? inject(Router).createUrlTree(['/tableau-de-bord']) : true;
+};
+
 /**
  * Restreint une route à certains rôles, lus dans `data.roles` :
  *   { path: 'offres', canActivate: [roleGuard], data: { roles: ['RECRUTEUR'] }, ... }

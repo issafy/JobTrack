@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard } from './core/guards';
+import { authGuard, inviteGuard } from './core/guards';
 import { Shell } from './layout/shell/shell';
 
 /**
@@ -17,7 +17,14 @@ export const routes: Routes = [
   {
     path: 'connexion',
     title: 'Connexion — JobTrack',
+    canActivate: [inviteGuard],
     loadComponent: () => import('./pages/connexion/connexion').then((m) => m.Connexion),
+  },
+  {
+    // Retour de Keycloak (via /api/auth/callback) avec les jetons
+    path: 'auth/callback',
+    title: 'Connexion — JobTrack',
+    loadComponent: () => import('./pages/auth-callback/auth-callback').then((m) => m.AuthCallback),
   },
   {
     path: '',

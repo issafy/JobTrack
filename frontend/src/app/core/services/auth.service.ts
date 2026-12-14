@@ -1,42 +1,133 @@
-import { computed, Injectable, signal } from '@angular/core';
-import { Observable, of, throwError } from 'rxjs';
-import { DEMO_UTILISATEUR } from '../demo-data';
+import { HttpClient } from '@angular/common/http';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { firstValueFrom, map, Observable, tap } from 'rxjs';
 import { Role, Utilisateur } from '../models';
+
+/** Jetons Keycloak, tels que renvoyés par l'API (callback et POST /api/auth/refresh). */
+export interface Jetons {
+  accessToken: string;
+  refreshToken: string;
+  idToken: string;
+  /** Instant d'expiration de l'accessToken, en millisecondes (Date.now()). */
+  expireLe: number;
+}
+
+/** Profil renvoyé par GET /api/utilisateurs/moi. */
+interface Profil {
+  id: number;
+  email: string;
+  nom: string | null;
+  prenom: string | null;
+}
+
+const CLE_STOCKAGE = 'jobtrack.jetons';
+/** Rafraîchir un peu avant l'expiration réelle (horloges décalées, requêtes lentes). */
+const MARGE_MS = 30_000;
 
 /**
  * Session de l'utilisateur.
- * Démo : aucune requête, l'utilisateur de démonstration est connecté.
- * Avec l'API : POST /api/auth/login et /api/auth/register renvoient un JWT ;
- * le stocker ici et l'ajouter aux requêtes via un intercepteur HTTP.
+ *
+ * Connexion et inscription se font sur les pages Keycloak, via l'API :
+ *   1. connexion() / inscription() : navigation complète vers /api/auth/login ou /register ;
+ *   2. Keycloak → API → /auth/callback#accessToken=…  (voir pages/auth-callback) ;
+ *   3. terminerConnexion() garde les jetons et charge le profil (/api/utilisateurs/moi).
+ * Les jetons sont gardés dans sessionStorage : ils survivent à un rechargement de page,
+ * pas à la fermeture de l'onglet. L'intercepteur (auth.interceptor.ts) les ajoute aux requêtes.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly http = inject(HttpClient);
+
   private readonly _utilisateur = signal<Utilisateur | null>(null);
+  private jetons: Jetons | null = this.lireJetons();
+  private rafraichissement: Promise<string | null> | null = null;
 
   readonly utilisateur = this._utilisateur.asReadonly();
   readonly connecte = computed(() => this._utilisateur() !== null);
   readonly initiales = computed(() => {
     const u = this._utilisateur();
-    return u ? (u.prenom[0] + u.nom[0]).toUpperCase() : '';
+    return u ? ((u.prenom[0] ?? '') + (u.nom[0] ?? '')).toUpperCase() || u.email[0].toUpperCase() : '';
   });
 
-  connexion(email: string, motDePasse: string): Observable<Utilisateur> {
-    if (!email || !motDePasse) {
-      return throwError(() => new Error('Adresse e-mail ou mot de passe incorrect.'));
+  /** Ouvre la page de connexion Keycloak (quitte l'application). */
+  connexion(): void {
+    window.location.href = '/api/auth/login';
+  }
+
+  /** Ouvre la page d'inscription Keycloak (quitte l'application). */
+  inscription(): void {
+    window.location.href = '/api/auth/register';
+  }
+
+  /** Retour de Keycloak : fragment « accessToken=…&refreshToken=…&idToken=…&expiresIn=… ». */
+  terminerConnexion(fragment: string): Observable<Utilisateur> {
+    const p = new URLSearchParams(fragment);
+    const accessToken = p.get('accessToken');
+    const refreshToken = p.get('refreshToken');
+    if (!accessToken || !refreshToken) {
+      throw new Error('Réponse de connexion incomplète. Veuillez réessayer.');
     }
-    const u = { ...DEMO_UTILISATEUR, email };
-    this._utilisateur.set(u);
-    return of(u);
+    this.enregistrer({
+      accessToken,
+      refreshToken,
+      idToken: p.get('idToken') ?? '',
+      expireLe: Date.now() + Number(p.get('expiresIn') ?? 0) * 1000,
+    });
+    return this.chargerProfil();
   }
 
-  inscription(data: { prenom: string; nom: string; email: string; motDePasse: string }): Observable<Utilisateur> {
-    const u: Utilisateur = { id: DEMO_UTILISATEUR.id, prenom: data.prenom, nom: data.nom, email: data.email, role: 'ETUDIANT' };
-    this._utilisateur.set(u);
-    return of(u);
+  /**
+   * Au démarrage de l'application : si des jetons sont gardés, recharge le profil.
+   * Échec (jetons expirés, API arrêtée…) = simplement déconnecté.
+   */
+  async restaurer(): Promise<void> {
+    if (!this.jetons) return;
+    try {
+      await firstValueFrom(this.chargerProfil());
+    } catch {
+      this.oublier();
+    }
   }
 
+  /** Ferme la session Keycloak puis revient sur la page d'accueil (quitte l'application). */
   deconnexion(): void {
-    this._utilisateur.set(null);
+    const idToken = this.jetons?.idToken ?? '';
+    this.oublier();
+    window.location.href = '/api/auth/logout?idToken=' + encodeURIComponent(idToken);
+  }
+
+  /** Jeton à envoyer à l'API, rafraîchi s'il est sur le point d'expirer ; null si déconnecté. */
+  async jetonValide(): Promise<string | null> {
+    if (!this.jetons) return null;
+    if (Date.now() < this.jetons.expireLe - MARGE_MS) return this.jetons.accessToken;
+    return this.rafraichir();
+  }
+
+  /** Nouveaux jetons via POST /api/auth/refresh ; un seul appel à la fois. */
+  rafraichir(): Promise<string | null> {
+    const refreshToken = this.jetons?.refreshToken;
+    if (!refreshToken) return Promise.resolve(null);
+    this.rafraichissement ??= firstValueFrom(
+      this.http.post<{ accessToken: string; refreshToken: string; idToken: string; expiresIn: number }>(
+        '/api/auth/refresh',
+        { refreshToken },
+      ),
+    )
+      .then((r) => {
+        this.enregistrer({
+          accessToken: r.accessToken,
+          refreshToken: r.refreshToken,
+          idToken: r.idToken ?? this.jetons?.idToken ?? '',
+          expireLe: Date.now() + r.expiresIn * 1000,
+        });
+        return r.accessToken;
+      })
+      .catch(() => {
+        this.oublier();
+        return null;
+      })
+      .finally(() => (this.rafraichissement = null));
+    return this.rafraichissement;
   }
 
   /** Vrai si l'utilisateur a l'un des rôles donnés (aucun rôle donné = tout le monde). */
@@ -44,5 +135,34 @@ export class AuthService {
     if (!roles || roles.length === 0) return true;
     const u = this._utilisateur();
     return !!u && roles.includes(u.role);
+  }
+
+  private chargerProfil(): Observable<Utilisateur> {
+    return this.http.get<Profil>('/api/utilisateurs/moi').pipe(
+      // Un seul acteur dans le cahier des charges : l'étudiant.
+      map((p): Utilisateur => ({ id: p.id, email: p.email, nom: p.nom ?? '', prenom: p.prenom ?? '', role: 'ETUDIANT' })),
+      tap({ next: (u) => this._utilisateur.set(u), error: () => this.oublier() }),
+    );
+  }
+
+  private enregistrer(jetons: Jetons): void {
+    this.jetons = jetons;
+    sessionStorage.setItem(CLE_STOCKAGE, JSON.stringify(jetons));
+  }
+
+  /** Efface la session locale (sans passer par Keycloak). */
+  private oublier(): void {
+    this.jetons = null;
+    this._utilisateur.set(null);
+    sessionStorage.removeItem(CLE_STOCKAGE);
+  }
+
+  private lireJetons(): Jetons | null {
+    try {
+      const brut = sessionStorage.getItem(CLE_STOCKAGE);
+      return brut ? (JSON.parse(brut) as Jetons) : null;
+    } catch {
+      return null;
+    }
   }
 }
