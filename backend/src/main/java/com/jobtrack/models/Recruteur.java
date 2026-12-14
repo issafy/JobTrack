@@ -11,8 +11,9 @@ import lombok.Setter;
 
 /**
  * Compte recruteur. Table « recruteur ».
- * Recruteur 0..* — 0..1 Entreprise : facultatif, car l'entreprise n'est pas connue
- * à la création du compte (premier appel avec le jeton Keycloak).
+ * Recruteur 0..* — 1 Entreprise. Le compte n'est créé qu'une fois l'email vérifié et
+ * l'entreprise de son domaine ACCEPTEE : on la retrouve par le domaine de l'email,
+ * le recruteur ne la choisit jamais lui-même.
  */
 @Entity
 @Table(name = "recruteur")
@@ -21,9 +22,9 @@ import lombok.Setter;
 @NoArgsConstructor
 public class Recruteur extends Utilisateur {
 
-    /** Entreprise pour laquelle le recruteur travaille. */
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "entreprise_id")
+    /** Entreprise vérifiée correspondant au domaine de son email. */
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "entreprise_id", nullable = false)
     private Entreprise entreprise;
 
     /** Poste occupé, ex. « Chargée de recrutement ». */
