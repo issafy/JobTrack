@@ -68,6 +68,12 @@ public class GestionnaireErreurs {
         return reponse(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
+    /** Paramètre de requête refusé (ex. tri sur un champ inconnu). */
+    @ExceptionHandler(RequeteInvalideException.class)
+    public ResponseEntity<ErreurApi> requeteInvalide(RequeteInvalideException ex) {
+        return reponse(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
     /** Limite de taille de Spring (spring.servlet.multipart.max-file-size) dépassée. */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ErreurApi> fichierTropGros(MaxUploadSizeExceededException ex) {
