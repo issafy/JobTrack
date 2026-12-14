@@ -6,20 +6,17 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Classe mère des comptes : chaque utilisateur est soit un {@link Etudiant}, soit un {@link Recruteur}.
- * Héritage JOINED : une table « utilisateur » (champs communs) + une table par sous-classe,
- * reliées par le même id.
+ * L'étudiant : seul acteur de l'application. Possède entreprises, candidatures et documents.
  *
  * Pas de mot de passe : il est géré par Keycloak. Le lien avec le compte Keycloak se fait
  * par keycloakId (claim « sub » du jeton JWT).
  */
 @Entity
 @Table(name = "utilisateur")
-@Inheritance(strategy = InheritanceType.JOINED)
 @Getter
 @Setter
 @NoArgsConstructor
-public abstract class Utilisateur {
+public class Utilisateur {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

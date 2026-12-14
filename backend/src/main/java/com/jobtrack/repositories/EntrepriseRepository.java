@@ -8,10 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-/**
- * Fiches privées des étudiants (filtrées par utilisateurId). Les entreprises vérifiées
- * (utilisateur null) n'apparaissent donc jamais ici.
- */
+/** Toujours filtrer par utilisateurId : un étudiant ne voit que ses propres entreprises. */
 public interface EntrepriseRepository extends JpaRepository<Entreprise, Long> {
 
     Optional<Entreprise> findByIdAndUtilisateurId(Long id, Long utilisateurId);

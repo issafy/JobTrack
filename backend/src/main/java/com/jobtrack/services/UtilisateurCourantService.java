@@ -1,6 +1,5 @@
 package com.jobtrack.services;
 
-import com.jobtrack.models.Etudiant;
 import com.jobtrack.models.Utilisateur;
 import com.jobtrack.repositories.UtilisateurRepository;
 import lombok.RequiredArgsConstructor;
@@ -11,9 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Retrouve l'utilisateur local correspondant au jeton Keycloak.
  *
- * Au premier appel, le compte local est créé comme {@link Etudiant}. Un recruteur n'est JAMAIS
- * créé ici : il faudra vérifier son email et l'entreprise ACCEPTEE de son domaine avant de créer
- * un {@link com.jobtrack.models.Recruteur} (flux à implémenter).
+ * Au premier appel, le compte local est créé à partir des informations du jeton.
  */
 @Service
 @RequiredArgsConstructor
@@ -24,16 +21,16 @@ public class UtilisateurCourantService {
     @Transactional
     public Utilisateur depuis(Jwt jwt) {
         Utilisateur u = utilisateurs.findByKeycloakId(jwt.getSubject())
-                .orElseGet(() -> creerEtudiant(jwt));
+                .orElseGet(() -> creer(jwt));
         synchroniser(u, jwt);
         return u;
     }
 
-    private Utilisateur creerEtudiant(Jwt jwt) {
-        Etudiant e = new Etudiant();
-        e.setKeycloakId(jwt.getSubject());
-        synchroniser(e, jwt);
-        return utilisateurs.save(e);
+    private Utilisateur creer(Jwt jwt) {
+        Utilisateur u = new Utilisateur();
+        u.setKeycloakId(jwt.getSubject());
+        synchroniser(u, jwt);
+        return utilisateurs.save(u);
     }
 
     /** Nom, prénom et email sont gérés dans Keycloak : on recopie les valeurs du jeton. */

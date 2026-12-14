@@ -91,5 +91,6 @@ Branches : `feature/<module>`, fusion dans `main` **chaque soir**.
 ## Écarts avec le cahier des charges
 
 - **Keycloak remplace** `POST /api/auth/register|login` et BCrypt : l'inscription et la connexion passent par les pages Keycloak, qui hachent elles-mêmes les mots de passe. L'API reste sécurisée par JWT.
-- Endpoints ajoutés : `GET /api/utilisateurs/moi`, `GET /api/candidatures/relances`, ainsi que des filtres `GET /api/entretiens?debut=&fin=` et `GET /api/candidatures?statut=&entrepriseId=&q=`.
+- Endpoints ajoutés : `GET /api/candidatures/relances`, ainsi que des filtres `GET /api/entretiens?debut=&fin=` et `GET /api/candidatures?statut=&entrepriseId=&q=`.
 - Supprimer un document utilisé le détache des candidatures concernées. Supprimer une candidature supprime aussi ses entretiens et son historique.
+- Modèle de données et corrections du diagramme de classes : [`docs/modele-et-flux.md`](docs/modele-et-flux.md).
