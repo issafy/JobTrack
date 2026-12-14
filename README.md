@@ -30,6 +30,12 @@ Le premier démarrage de Keycloak prend ~1 minute. Le royaume est importé depui
 | Compte de démo (application) | `demo@jobtrack.local` / `demo` |
 | Console Keycloak — http://localhost:8081 | `admin` / `admin` |
 
+**Base de données et données de démo**
+- Le schéma est **recréé à chaque démarrage** de l'API (`spring.jpa.hibernate.ddl-auto=create-drop`) : toutes les données saisies sont perdues à l'arrêt.
+- Au démarrage, Liquibase insère ensuite les données du compte de démo : 6 entreprises, 12 candidatures avec leur historique, 6 entretiens. Elles se trouvent dans `backend/src/main/resources/db/changelog/data/001-donnees-demo.sql`.
+- Aucun CV ni lettre n'est inséré, car un document a besoin d'un vrai fichier PDF : on l'importe pendant la démo.
+- Pour démarrer sans les données de démo : `SEED=false ./mvnw spring-boot:run`.
+
 **Tester l'API avec Postman / curl** : récupérer un jeton puis l'envoyer en `Authorization: Bearer …` (ou via le bouton *Authorize* de Swagger).
 
 ```bash

@@ -1,0 +1,4 @@
+# Changelog Liquibase : uniquement des DONNÉES (le schéma est créé par Hibernate, ddl-auto=create-drop).
+databaseChangeLog:
+  - include:
+      file: db/changelog/data/001-donnees-demo.sql
