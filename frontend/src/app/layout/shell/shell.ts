@@ -1,15 +1,25 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { CandidatureService } from '../../core/services/candidature.service';
+import { DocumentService } from '../../core/services/document.service';
+import { EntrepriseService } from '../../core/services/entreprise.service';
+import { EntretienService } from '../../core/services/entretien.service';
+import { Icon } from '../../shared/icon';
 import { Sidebar } from '../sidebar/sidebar';
 
 /** Mise en page des écrans connectés : menu latéral + contenu. Sur téléphone, le menu passe au-dessus. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, Sidebar],
+  imports: [RouterOutlet, Sidebar, Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-sidebar class="side" />
-    <main class="content"><router-outlet /></main>
+    <main class="content">
+      @if (erreur(); as e) {
+        <div class="alert alert-error" role="alert"><app-icon name="alert" /> {{ e }}</div>
+      }
+      <router-outlet />
+    </main>
   `,
   styles: `
     :host {
@@ -39,4 +49,19 @@ import { Sidebar } from '../sidebar/sidebar';
     }
   `,
 })
-export class Shell {}
+export class Shell {
+  readonly erreur = signal<string | null>(null);
+
+  /** Charge toutes les données de l'utilisateur une fois, à l'entrée dans la partie connectée. */
+  constructor() {
+    const taches = [
+      inject(EntrepriseService).charger(),
+      inject(CandidatureService).charger(),
+      inject(EntretienService).charger(),
+      inject(DocumentService).charger(),
+    ];
+    for (const tache of taches) {
+      tache.subscribe({ error: (e: Error) => this.erreur.set(e.message) });
+    }
+  }
+}

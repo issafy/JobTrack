@@ -86,8 +86,18 @@ export class Documents {
   }
 
   telecharger(d: DocumentPdf): void {
-    // Avec l'API : récupérer le blob puis créer un lien temporaire (voir DocumentService).
-    this.info.set(`Téléchargement de « ${d.nom} » disponible une fois l'API branchée.`);
+    this.service.telecharger(d.id).subscribe({
+      next: (blob) => {
+        // Lien temporaire vers le PDF reçu : on le « clique » puis on le libère.
+        const url = URL.createObjectURL(blob);
+        const lien = document.createElement('a');
+        lien.href = url;
+        lien.download = `${d.nom}.pdf`;
+        lien.click();
+        URL.revokeObjectURL(url);
+      },
+      error: (e: Error) => this.erreurFichier.set(e.message),
+    });
   }
 
   supprimer(d: DocumentPdf & { utilisations: number }): void {

@@ -46,7 +46,10 @@ export class CandidatureFiche {
     return Number.isFinite(id) ? this.candidatureService.parId(id) : undefined;
   });
   readonly estNouvelle = computed(() => !this.id());
-  readonly introuvable = computed(() => !this.estNouvelle() && !this.candidature());
+  /** « Introuvable » seulement une fois la liste chargée (sinon on verrait un flash pendant le chargement). */
+  readonly introuvable = computed(() => !this.estNouvelle() && this.candidatureService.chargee() && !this.candidature());
+  /** Change quand la candidature affichée est trouvée (ex. liste chargée après un rechargement de page). */
+  private readonly candidatureId = computed(() => this.candidature()?.id);
 
   readonly entrepriseNom = computed(() => {
     const c = this.candidature();
@@ -104,11 +107,13 @@ export class CandidatureFiche {
     // Remplit le formulaire quand on change de candidature (et seulement à ce moment-là)
     effect(() => {
       const id = this.id();
+      this.candidatureId();
       untracked(() => {
         const c = this.candidature();
         this.message.set(null);
         this.ajoutEntretienOuvert.set(false);
         if (c) {
+          this.candidatureService.chargerDetail(c.id).subscribe({ error: () => undefined });
           this.form.reset({
             poste: c.poste,
             entrepriseId: c.entrepriseId,

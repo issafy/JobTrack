@@ -8,7 +8,7 @@
 export type Statut = 'ENVOYE' | 'ENTRETIEN' | 'ACCEPTE' | 'REFUSE';
 export type TypeCandidature = 'STAGE' | 'EMPLOI';
 export type TypeDocument = 'CV' | 'LETTRE';
-export type ModeEntretien = 'VISIO' | 'SUR_PLACE' | 'TELEPHONE';
+export type ModeEntretien = 'VISIO' | 'PRESENTIEL' | 'TELEPHONE';
 
 /** Rôles prévus pour l'affichage conditionnel (le contrôle réel reste côté Spring). */
 export type Role = 'ETUDIANT' | 'RECRUTEUR' | 'ADMIN';

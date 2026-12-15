@@ -21,7 +21,7 @@ export const LIBELLES_TYPE: Record<TypeCandidature, string> = {
 
 export const LIBELLES_MODE: Record<ModeEntretien, string> = {
   VISIO: 'Visio',
-  SUR_PLACE: 'Sur place',
+  PRESENTIEL: 'Présentiel',
   TELEPHONE: 'Téléphone',
 };
 

@@ -1,18 +1,41 @@
+import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, of, throwError } from 'rxjs';
-import { DEMO_ENTREPRISES } from '../demo-data';
+import { map, Observable, tap } from 'rxjs';
+import { API, chargerToutes, traduireErreur } from '../api';
 import { Entreprise } from '../models';
 import { CandidatureService } from './candidature.service';
 
 export type EntrepriseSaisie = Omit<Entreprise, 'id'>;
 
+/** L'API peut renvoyer null pour les champs facultatifs : l'interface Angular attend du texte. */
+function normaliser(e: Entreprise): Entreprise {
+  return {
+    ...e,
+    secteur: e.secteur ?? '',
+    ville: e.ville ?? '',
+    siteWeb: e.siteWeb ?? '',
+    contactNom: e.contactNom ?? '',
+    contactEmail: e.contactEmail ?? '',
+    contactTel: e.contactTel ?? '',
+  };
+}
+
 /** API : /api/entreprises */
 @Injectable({ providedIn: 'root' })
 export class EntrepriseService {
+  private readonly http = inject(HttpClient);
   private readonly candidatureService = inject(CandidatureService);
 
-  readonly entreprises = signal<Entreprise[]>(structuredClone(DEMO_ENTREPRISES));
-  private nextId = 100;
+  readonly entreprises = signal<Entreprise[]>([]);
+
+  /** GET /api/entreprises (toutes les pages). */
+  charger(): Observable<void> {
+    return chargerToutes<Entreprise>(this.http, 'entreprises').pipe(
+      tap((liste) => this.entreprises.set(liste.map(normaliser))),
+      map(() => undefined),
+      traduireErreur(),
+    );
+  }
 
   parId(id: number): Entreprise | undefined {
     return this.entreprises().find((e) => e.id === id);
@@ -23,27 +46,26 @@ export class EntrepriseService {
   }
 
   creer(data: EntrepriseSaisie): Observable<Entreprise> {
-    const e: Entreprise = { ...data, id: this.nextId++ };
-    this.entreprises.update((list) => [...list, e]);
-    return of(e);
+    return this.http.post<Entreprise>(`${API}/entreprises`, data).pipe(
+      map(normaliser),
+      tap((e) => this.entreprises.update((liste) => [...liste, e])),
+      traduireErreur(),
+    );
   }
 
   modifier(id: number, data: EntrepriseSaisie): Observable<Entreprise> {
-    const e: Entreprise = { ...data, id };
-    this.entreprises.update((list) => list.map((x) => (x.id === id ? e : x)));
-    return of(e);
+    return this.http.put<Entreprise>(`${API}/entreprises/${id}`, data).pipe(
+      map(normaliser),
+      tap((e) => this.entreprises.update((liste) => liste.map((x) => (x.id === id ? e : x)))),
+      traduireErreur(),
+    );
   }
 
-  /** Une entreprise liée à des candidatures ne peut pas être supprimée. */
+  /** Une entreprise liée à des candidatures ne peut pas être supprimée : le backend répond 409. */
   supprimer(id: number): Observable<void> {
-    const n = this.nombreCandidatures(id);
-    if (n > 0) {
-      const nom = this.parId(id)?.nom ?? 'Cette entreprise';
-      return throwError(
-        () => new Error(`${nom} est liée à ${n} candidature${n > 1 ? 's' : ''}. Supprimez-les ou réaffectez-les d'abord.`),
-      );
-    }
-    this.entreprises.update((list) => list.filter((e) => e.id !== id));
-    return of(undefined);
+    return this.http.delete<void>(`${API}/entreprises/${id}`).pipe(
+      tap(() => this.entreprises.update((liste) => liste.filter((e) => e.id !== id))),
+      traduireErreur(),
+    );
   }
 }

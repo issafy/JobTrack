@@ -1,0 +1,9 @@
+# Dépendances & Builds
+frontend/node_modules/
+frontend/.angular/
+backend/target/
+
+# Éditeurs / IDE
+.idea/
+.vscode/
+*.iml

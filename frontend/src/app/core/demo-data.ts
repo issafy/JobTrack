@@ -50,9 +50,9 @@ export const DEMO_CANDIDATURES: Candidature[] = [
 export const DEMO_ENTRETIENS: Entretien[] = [
   { id: 1, candidatureId: 1, dateHeure: '2026-12-05T11:00', mode: 'TELEPHONE', lieuOuLien: 'Échange RH', notes: 'Premier échange, retour positif.' },
   { id: 2, candidatureId: 1, dateHeure: '2026-12-14T10:00', mode: 'VISIO', lieuOuLien: 'meet.atlas-numerique.fr/stage', notes: 'Entretien technique avec le lead front.' },
-  { id: 3, candidatureId: 3, dateHeure: '2026-12-16T14:30', mode: 'SUR_PLACE', lieuOuLien: 'Lyon, 3e', notes: '' },
+  { id: 3, candidatureId: 3, dateHeure: '2026-12-16T14:30', mode: 'PRESENTIEL', lieuOuLien: 'Lyon, 3e', notes: '' },
   { id: 4, candidatureId: 6, dateHeure: '2026-12-21T09:30', mode: 'TELEPHONE', lieuOuLien: 'Appel du recruteur', notes: '' },
-  { id: 5, candidatureId: 7, dateHeure: '2026-10-28T10:00', mode: 'SUR_PLACE', lieuOuLien: 'Toulouse', notes: '' },
+  { id: 5, candidatureId: 7, dateHeure: '2026-10-28T10:00', mode: 'PRESENTIEL', lieuOuLien: 'Toulouse', notes: '' },
   { id: 6, candidatureId: 11, dateHeure: '2026-11-10T15:00', mode: 'VISIO', lieuOuLien: 'Teams', notes: '' },
 ];
 

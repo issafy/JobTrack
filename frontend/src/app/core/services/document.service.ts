@@ -1,8 +1,9 @@
+import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import { Observable, of, throwError } from 'rxjs';
-import { DEMO_DOCUMENTS } from '../demo-data';
+import { map, Observable, switchMap, tap, throwError } from 'rxjs';
+import { API, traduireErreur } from '../api';
 import { DocumentPdf, TypeDocument } from '../models';
-import { aujourdhuiIso, TAILLE_MAX_DOCUMENT } from '../regles';
+import { TAILLE_MAX_DOCUMENT } from '../regles';
 import { CandidatureService } from './candidature.service';
 
 /**
@@ -12,10 +13,19 @@ import { CandidatureService } from './candidature.service';
  */
 @Injectable({ providedIn: 'root' })
 export class DocumentService {
+  private readonly http = inject(HttpClient);
   private readonly candidatureService = inject(CandidatureService);
 
-  readonly documents = signal<DocumentPdf[]>(structuredClone(DEMO_DOCUMENTS));
-  private nextId = 100;
+  readonly documents = signal<DocumentPdf[]>([]);
+
+  /** GET /api/documents */
+  charger(): Observable<void> {
+    return this.http.get<DocumentPdf[]>(`${API}/documents`).pipe(
+      tap((liste) => this.documents.set(liste)),
+      map(() => undefined),
+      traduireErreur(),
+    );
+  }
 
   parId(id: number | null): DocumentPdf | undefined {
     return id == null ? undefined : this.documents().find((d) => d.id === id);
@@ -31,7 +41,10 @@ export class DocumentService {
       .filter((c) => c.cvId === id || c.lettreId === id).length;
   }
 
-  /** Renvoie un message d'erreur si le fichier ne respecte pas les règles, sinon null. */
+  /**
+   * Contrôle rapide avant l'envoi (confort). Le serveur refait toujours ses propres contrôles :
+   * contenu réel du PDF et taille maximale.
+   */
   verifierFichier(fichier: File): string | null {
     const estPdf = fichier.type === 'application/pdf' || fichier.name.toLowerCase().endsWith('.pdf');
     if (!estPdf) return `« ${fichier.name} » n'est pas un PDF.`;
@@ -45,33 +58,27 @@ export class DocumentService {
   importer(fichier: File, nom: string, type: TypeDocument): Observable<DocumentPdf> {
     const erreur = this.verifierFichier(fichier);
     if (erreur) return throwError(() => new Error(erreur));
-    const d: DocumentPdf = {
-      id: this.nextId++,
-      nom,
-      type,
-      cheminFichier: fichier.name,
-      dateAjout: aujourdhuiIso(),
-      taille: fichier.size,
-    };
-    this.documents.update((list) => [d, ...list]);
-    return of(d);
-  }
-
-  /** Démo : rien à télécharger. Avec l'API, récupérer le blob puis déclencher le téléchargement. */
-  telecharger(id: number): Observable<Blob | null> {
-    return of(null);
-  }
-
-  /** Supprime le document et retire le lien dans les candidatures qui l'utilisaient. */
-  supprimer(id: number): Observable<void> {
-    this.documents.update((list) => list.filter((d) => d.id !== id));
-    this.candidatureService.candidatures.update((list) =>
-      list.map((c) => ({
-        ...c,
-        cvId: c.cvId === id ? null : c.cvId,
-        lettreId: c.lettreId === id ? null : c.lettreId,
-      })),
+    const formulaire = new FormData();
+    formulaire.append('fichier', fichier);
+    formulaire.append('type', type);
+    formulaire.append('nom', nom);
+    return this.http.post<DocumentPdf>(`${API}/documents`, formulaire).pipe(
+      tap((d) => this.documents.update((liste) => [d, ...liste])),
+      traduireErreur(),
     );
-    return of(undefined);
+  }
+
+  /** Renvoie le PDF ; le jeton est ajouté par l'intercepteur. */
+  telecharger(id: number): Observable<Blob> {
+    return this.http.get(`${API}/documents/${id}/fichier`, { responseType: 'blob' }).pipe(traduireErreur());
+  }
+
+  /** Le serveur retire le lien dans les candidatures qui l'utilisaient : on les recharge. */
+  supprimer(id: number): Observable<void> {
+    return this.http.delete<void>(`${API}/documents/${id}`).pipe(
+      tap(() => this.documents.update((liste) => liste.filter((d) => d.id !== id))),
+      switchMap(() => this.candidatureService.rafraichir()),
+      traduireErreur(),
+    );
   }
 }
