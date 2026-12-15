@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { AuthService } from '../../core/services/auth.service';
 import { CandidatureService } from '../../core/services/candidature.service';
 import { DocumentService } from '../../core/services/document.service';
 import { EntrepriseService } from '../../core/services/entreprise.service';
@@ -52,8 +53,10 @@ import { Sidebar } from '../sidebar/sidebar';
 export class Shell {
   readonly erreur = signal<string | null>(null);
 
-  /** Charge toutes les données de l'utilisateur une fois, à l'entrée dans la partie connectée. */
+  /** Charge toutes les données de l'étudiant une fois, à l'entrée dans la partie connectée. */
   constructor() {
+    // Le super admin n'a pas de données personnelles (et ces endpoints lui répondent 403).
+    if (inject(AuthService).estAdmin()) return;
     const taches = [
       inject(EntrepriseService).charger(),
       inject(CandidatureService).charger(),

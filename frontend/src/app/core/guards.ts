@@ -12,15 +12,16 @@ export const authGuard: CanActivateFn = () => {
 /** Page de connexion : inutile si l'on est déjà connecté. */
 export const inviteGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
-  return auth.connecte() ? inject(Router).createUrlTree(['/tableau-de-bord']) : true;
+  return auth.connecte() ? inject(Router).createUrlTree([auth.accueil()]) : true;
 };
 
 /**
  * Restreint une route à certains rôles, lus dans `data.roles` :
- *   { path: 'offres', canActivate: [roleGuard], data: { roles: ['RECRUTEUR'] }, ... }
- * Confort d'affichage uniquement : Spring doit vérifier le rôle sur chaque endpoint.
+ *   { path: 'admin', canActivate: [roleGuard], data: { roles: ['SUPER_ADMIN'] }, ... }
+ * Mauvais rôle : renvoi vers l'accueil du rôle. Confort d'affichage : Spring vérifie chaque endpoint (403).
  */
 export const roleGuard: CanActivateFn = (route) => {
   const roles = route.data['roles'] as Role[] | undefined;
-  return inject(AuthService).aLeRole(roles) ? true : inject(Router).createUrlTree(['/tableau-de-bord']);
+  const auth = inject(AuthService);
+  return auth.aLeRole(roles) ? true : inject(Router).createUrlTree([auth.accueil()]);
 };

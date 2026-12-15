@@ -18,6 +18,7 @@ interface Profil {
   email: string;
   nom: string | null;
   prenom: string | null;
+  role: Role;
 }
 
 const CLE_STOCKAGE = 'jobtrack.jetons';
@@ -44,6 +45,9 @@ export class AuthService {
 
   readonly utilisateur = this._utilisateur.asReadonly();
   readonly connecte = computed(() => this._utilisateur() !== null);
+  readonly estAdmin = computed(() => this._utilisateur()?.role === 'SUPER_ADMIN');
+  /** Page d'accueil de la partie connectée, selon le rôle. */
+  readonly accueil = computed(() => (this.estAdmin() ? '/admin' : '/tableau-de-bord'));
   readonly initiales = computed(() => {
     const u = this._utilisateur();
     return u ? ((u.prenom[0] ?? '') + (u.nom[0] ?? '')).toUpperCase() || u.email[0].toUpperCase() : '';
@@ -139,8 +143,7 @@ export class AuthService {
 
   private chargerProfil(): Observable<Utilisateur> {
     return this.http.get<Profil>('/api/utilisateurs/moi').pipe(
-      // Un seul acteur dans le cahier des charges : l'étudiant.
-      map((p): Utilisateur => ({ id: p.id, email: p.email, nom: p.nom ?? '', prenom: p.prenom ?? '', role: 'ETUDIANT' })),
+      map((p): Utilisateur => ({ id: p.id, email: p.email, nom: p.nom ?? '', prenom: p.prenom ?? '', role: p.role })),
       tap({ next: (u) => this._utilisateur.set(u), error: () => this.oublier() }),
     );
   }

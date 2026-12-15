@@ -19,11 +19,13 @@ interface NavItem {
  * (et `roleGuard` + `data.roles` à la route correspondante).
  */
 const NAV: NavItem[] = [
-  { label: 'Tableau de bord', path: '/tableau-de-bord', icon: 'dashboard' },
-  { label: 'Candidatures', path: '/candidatures', icon: 'send' },
-  { label: 'Entreprises', path: '/entreprises', icon: 'building' },
-  { label: 'CV et lettres', path: '/documents', icon: 'file' },
-  { label: 'Calendrier', path: '/calendrier', icon: 'calendar' },
+  { label: 'Tableau de bord', path: '/tableau-de-bord', icon: 'dashboard', roles: ['ETUDIANT'] },
+  { label: 'Candidatures', path: '/candidatures', icon: 'send', roles: ['ETUDIANT'] },
+  { label: 'Entreprises', path: '/entreprises', icon: 'building', roles: ['ETUDIANT'] },
+  { label: 'CV et lettres', path: '/documents', icon: 'file', roles: ['ETUDIANT'] },
+  { label: 'Calendrier', path: '/calendrier', icon: 'calendar', roles: ['ETUDIANT'] },
+  { label: "Vue d'ensemble", path: '/admin', icon: 'chart', roles: ['SUPER_ADMIN'] },
+  { label: 'Étudiants', path: '/admin/etudiants', icon: 'users', roles: ['SUPER_ADMIN'] },
 ];
 
 @Component({
@@ -38,6 +40,8 @@ export class Sidebar {
   private readonly candidatures = inject(CandidatureService).candidatures;
 
   readonly utilisateur = this.auth.utilisateur;
+  readonly accueil = this.auth.accueil;
+  readonly estAdmin = this.auth.estAdmin;
   readonly initiales = this.auth.initiales;
   readonly items = computed(() => NAV.filter((i) => this.auth.aLeRole(i.roles)));
   readonly nbCandidatures = computed(() => this.candidatures().length);

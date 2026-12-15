@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export type IconName =
   | 'dashboard' | 'send' | 'building' | 'file' | 'calendar' | 'plus' | 'search' | 'download'
   | 'upload' | 'edit' | 'trash' | 'more' | 'chevron-left' | 'chevron-right' | 'check' | 'alert'
-  | 'clock' | 'chart' | 'lock' | 'arrow-right' | 'briefcase' | 'logout' | 'x';
+  | 'clock' | 'chart' | 'lock' | 'arrow-right' | 'briefcase' | 'logout' | 'x' | 'users';
 
 /**
  * Icônes au trait (SVG en ligne), couleur = currentColor.
@@ -43,6 +43,7 @@ export type IconName =
         @case ('briefcase') { <rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" /><path d="M3 13h18" /> }
         @case ('logout') { <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5M21 12H9" /> }
         @case ('x') { <path d="M18 6 6 18M6 6l12 12" /> }
+        @case ('users') { <circle cx="9" cy="8" r="3.5" /><path d="M2.5 20a6.5 6.5 0 0 1 13 0" /><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-3-5.5" /> }
       }
     </svg>
   `,

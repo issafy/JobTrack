@@ -10,8 +10,8 @@ export type TypeCandidature = 'STAGE' | 'EMPLOI';
 export type TypeDocument = 'CV' | 'LETTRE';
 export type ModeEntretien = 'VISIO' | 'PRESENTIEL' | 'TELEPHONE';
 
-/** Rôles prévus pour l'affichage conditionnel (le contrôle réel reste côté Spring). */
-export type Role = 'ETUDIANT' | 'RECRUTEUR' | 'ADMIN';
+/** Rôle renvoyé par GET /api/utilisateurs/moi (affichage seulement : Spring vérifie chaque endpoint). */
+export type Role = 'ETUDIANT' | 'SUPER_ADMIN';
 
 export interface Utilisateur {
   id: number;
@@ -84,4 +84,47 @@ export interface Statistiques {
   tauxEntretien: number;
   tauxAcceptation: number;
   envoisParMois: { mois: string; nombre: number }[];
+}
+
+/* ---- Super admin (GET /api/admin/**) ---- */
+
+/** Ligne de GET /api/admin/etudiants. */
+export interface EtudiantResume {
+  id: number;
+  email: string;
+  nom: string | null;
+  prenom: string | null;
+  nbCandidatures: number;
+}
+
+/** Statistiques telles que l'API les renvoie : taux en POURCENTAGE, mois « AAAA-MM ». */
+export interface StatistiquesApi {
+  total: number;
+  parStatut: Record<Statut, number>;
+  tauxEntretien: number;
+  tauxAcceptation: number;
+  envoisParMois: { mois: string; nombre: number }[];
+}
+
+/** GET /api/admin/etudiants/{id} */
+export interface EtudiantDetail {
+  id: number;
+  email: string;
+  nom: string | null;
+  prenom: string | null;
+  nbEntreprises: number;
+  nbDocuments: number;
+  statistiques: StatistiquesApi;
+}
+
+/** GET /api/admin/statistiques (taux en pourcentage). */
+export interface StatistiquesGlobales {
+  nbEtudiants: number;
+  nbEntreprises: number;
+  nbCandidatures: number;
+  nbEntretiens: number;
+  nbDocuments: number;
+  parStatut: Record<Statut, number>;
+  tauxEntretien: number;
+  tauxAcceptation: number;
 }

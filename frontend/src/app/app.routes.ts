@@ -1,11 +1,11 @@
 import { Routes } from '@angular/router';
-import { authGuard, inviteGuard } from './core/guards';
+import { authGuard, inviteGuard, roleGuard } from './core/guards';
 import { Shell } from './layout/shell/shell';
 
 /**
  * Pages publiques : accueil et connexion.
  * Pages connectées : dans le Shell (menu latéral), protégées par authGuard.
- * Pour réserver une page à un rôle : canActivate: [roleGuard], data: { roles: ['RECRUTEUR'] }
+ * Pages connectées : espace étudiant (rôle ETUDIANT) et espace /admin (rôle SUPER_ADMIN), protégés par roleGuard.
  */
 export const routes: Routes = [
   {
@@ -32,39 +32,70 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       {
-        path: 'tableau-de-bord',
-        title: 'Tableau de bord — JobTrack',
-        loadComponent: () => import('./pages/tableau-de-bord/tableau-de-bord').then((m) => m.TableauDeBord),
+        // Espace étudiant
+        path: '',
+        canActivate: [roleGuard],
+        data: { roles: ['ETUDIANT'] },
+        children: [
+          {
+            path: 'tableau-de-bord',
+            title: 'Tableau de bord — JobTrack',
+            loadComponent: () => import('./pages/tableau-de-bord/tableau-de-bord').then((m) => m.TableauDeBord),
+          },
+          {
+            path: 'candidatures',
+            title: 'Candidatures — JobTrack',
+            loadComponent: () => import('./pages/candidatures/candidature-liste').then((m) => m.CandidatureListe),
+          },
+          {
+            path: 'candidatures/nouvelle',
+            title: 'Nouvelle candidature — JobTrack',
+            loadComponent: () => import('./pages/candidatures/candidature-fiche').then((m) => m.CandidatureFiche),
+          },
+          {
+            path: 'candidatures/:id',
+            title: 'Candidature — JobTrack',
+            loadComponent: () => import('./pages/candidatures/candidature-fiche').then((m) => m.CandidatureFiche),
+          },
+          {
+            path: 'entreprises',
+            title: 'Entreprises — JobTrack',
+            loadComponent: () => import('./pages/entreprises/entreprises').then((m) => m.Entreprises),
+          },
+          {
+            path: 'documents',
+            title: 'CV et lettres — JobTrack',
+            loadComponent: () => import('./pages/documents/documents').then((m) => m.Documents),
+          },
+          {
+            path: 'calendrier',
+            title: 'Calendrier — JobTrack',
+            loadComponent: () => import('./pages/calendrier/calendrier').then((m) => m.Calendrier),
+          },
+        ],
       },
       {
-        path: 'candidatures',
-        title: 'Candidatures — JobTrack',
-        loadComponent: () => import('./pages/candidatures/candidature-liste').then((m) => m.CandidatureListe),
-      },
-      {
-        path: 'candidatures/nouvelle',
-        title: 'Nouvelle candidature — JobTrack',
-        loadComponent: () => import('./pages/candidatures/candidature-fiche').then((m) => m.CandidatureFiche),
-      },
-      {
-        path: 'candidatures/:id',
-        title: 'Candidature — JobTrack',
-        loadComponent: () => import('./pages/candidatures/candidature-fiche').then((m) => m.CandidatureFiche),
-      },
-      {
-        path: 'entreprises',
-        title: 'Entreprises — JobTrack',
-        loadComponent: () => import('./pages/entreprises/entreprises').then((m) => m.Entreprises),
-      },
-      {
-        path: 'documents',
-        title: 'CV et lettres — JobTrack',
-        loadComponent: () => import('./pages/documents/documents').then((m) => m.Documents),
-      },
-      {
-        path: 'calendrier',
-        title: 'Calendrier — JobTrack',
-        loadComponent: () => import('./pages/calendrier/calendrier').then((m) => m.Calendrier),
+        // Espace super admin (lecture seule)
+        path: 'admin',
+        canActivate: [roleGuard],
+        data: { roles: ['SUPER_ADMIN'] },
+        children: [
+          {
+            path: '',
+            title: "Vue d'ensemble — JobTrack",
+            loadComponent: () => import('./pages/admin/admin-accueil').then((m) => m.AdminAccueil),
+          },
+          {
+            path: 'etudiants',
+            title: 'Étudiants — JobTrack',
+            loadComponent: () => import('./pages/admin/admin-etudiants').then((m) => m.AdminEtudiants),
+          },
+          {
+            path: 'etudiants/:id',
+            title: 'Étudiant — JobTrack',
+            loadComponent: () => import('./pages/admin/admin-etudiant').then((m) => m.AdminEtudiant),
+          },
+        ],
       },
     ],
   },

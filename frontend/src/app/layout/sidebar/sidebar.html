@@ -1,10 +1,10 @@
 <nav class="sidebar" aria-label="Navigation principale">
-  <a routerLink="/tableau-de-bord" class="brand"><app-logo /></a>
+  <a [routerLink]="accueil()" class="brand"><app-logo /></a>
 
   <ul class="links">
     @for (item of items(); track item.path) {
       <li>
-        <a [routerLink]="item.path" routerLinkActive="active" class="link">
+        <a [routerLink]="item.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.path === '/admin' }" class="link">
           <app-icon [name]="item.icon" />
           {{ item.label }}
           @if (item.path === '/candidatures') {
@@ -20,6 +20,9 @@
       <span class="avatar">{{ initiales() }}</span>
       <div class="who">
         <span class="name">{{ u.prenom }} {{ u.nom }}</span>
+        @if (estAdmin()) {
+          <span class="role">Super admin</span>
+        }
         <button type="button" class="logout" (click)="deconnexion()">Se déconnecter</button>
       </div>
     </div>

@@ -39,7 +39,7 @@ export class AuthCallback implements OnInit {
 
     try {
       this.auth.terminerConnexion(fragment).subscribe({
-        next: () => this.router.navigateByUrl('/tableau-de-bord', { replaceUrl: true }),
+        next: () => this.router.navigateByUrl(this.auth.accueil(), { replaceUrl: true }),
         error: () => this.echec('Connexion impossible : session refusée ou serveur indisponible. Veuillez réessayer.'),
       });
     } catch (e) {
