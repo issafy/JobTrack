@@ -14,6 +14,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -35,12 +36,14 @@ public class DocumentController {
     private final UtilisateurCourantService utilisateurs;
 
     /** GET /api/documents ou /api/documents?type=CV */
+    @PreAuthorize("hasRole('ETUDIANT')")
     @GetMapping
     public List<DocumentResponse> lister(
             @AuthenticationPrincipal Jwt jwt, @RequestParam(name = "type", required = false) TypeDocument type) {
         return documents.lister(idUtilisateur(jwt), type);
     }
 
+    @PreAuthorize("hasRole('ETUDIANT')")
     @GetMapping("/{id}")
     public DocumentResponse trouver(@AuthenticationPrincipal Jwt jwt, @PathVariable("id") Long id) {
         return documents.trouver(idUtilisateur(jwt), id);
@@ -50,6 +53,7 @@ public class DocumentController {
      * POST /api/documents en « multipart/form-data » avec :
      * fichier (le PDF), type (CV ou LETTRE), nom (facultatif).
      */
+    @PreAuthorize("hasRole('ETUDIANT')")
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public DocumentResponse ajouter(
@@ -61,6 +65,7 @@ public class DocumentController {
     }
 
     /** Le navigateur doit appeler cette URL avec l'en-tête Authorization (pas un simple lien). */
+    @PreAuthorize("hasRole('ETUDIANT')")
     @GetMapping("/{id}/fichier")
     public ResponseEntity<Resource> telecharger(@AuthenticationPrincipal Jwt jwt, @PathVariable("id") Long id) {
         Telechargement t = documents.telecharger(idUtilisateur(jwt), id);
@@ -72,6 +77,7 @@ public class DocumentController {
                 .body(t.fichier());
     }
 
+    @PreAuthorize("hasRole('ETUDIANT')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void supprimer(@AuthenticationPrincipal Jwt jwt, @PathVariable("id") Long id) {

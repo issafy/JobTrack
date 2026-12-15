@@ -3,6 +3,7 @@ package com.jobtrack.controllers;
 import com.jobtrack.dto.UtilisateurResponse;
 import com.jobtrack.services.UtilisateurCourantService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,7 +17,8 @@ public class UtilisateurController {
 
     private final UtilisateurCourantService utilisateurs;
 
-    /** GET /api/utilisateurs/moi : profil de l'utilisateur connecté (créé au premier appel). */
+    /** GET /api/utilisateurs/moi : profil et rôle de l'utilisateur connecté (créé au premier appel). */
+    @PreAuthorize("hasAnyRole('ETUDIANT', 'SUPER_ADMIN')")
     @GetMapping("/moi")
     public UtilisateurResponse moi(@AuthenticationPrincipal Jwt jwt) {
         return UtilisateurResponse.de(utilisateurs.depuis(jwt));

@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -31,15 +32,16 @@ class UtilisateurApiTest {
 
     @Test
     void premierAppelCreeLeProfilPuisLeSynchronise() throws Exception {
-        mvc.perform(get("/api/utilisateurs/moi").with(jwt().jwt(j -> j.subject("kc-profil")
+        mvc.perform(get("/api/utilisateurs/moi").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ETUDIANT")).jwt(j -> j.subject("kc-profil")
                         .claim("email", "ada@exemple.fr").claim("given_name", "Ada").claim("family_name", "Lovelace"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("ada@exemple.fr"))
                 .andExpect(jsonPath("$.prenom").value("Ada"))
-                .andExpect(jsonPath("$.nom").value("Lovelace"));
+                .andExpect(jsonPath("$.nom").value("Lovelace"))
+                .andExpect(jsonPath("$.role").value("ETUDIANT"));
 
         // Nom modifié dans Keycloak : le profil local suit le jeton
-        mvc.perform(get("/api/utilisateurs/moi").with(jwt().jwt(j -> j.subject("kc-profil")
+        mvc.perform(get("/api/utilisateurs/moi").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ETUDIANT")).jwt(j -> j.subject("kc-profil")
                         .claim("email", "ada@exemple.fr").claim("given_name", "Ada").claim("family_name", "King"))))
                 .andExpect(jsonPath("$.nom").value("King"));
     }

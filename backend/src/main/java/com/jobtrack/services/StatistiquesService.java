@@ -41,7 +41,7 @@ public class StatistiquesService {
         return new StatistiquesResponse(total, parStatut, tauxEntretien, tauxAcceptation, envois);
     }
 
-    private static double pourcentage(long partie, long total) {
+    static double pourcentage(long partie, long total) {
         if (total == 0) {
             return 0;
         }

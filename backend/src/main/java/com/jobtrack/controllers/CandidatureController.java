@@ -16,6 +16,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -31,6 +32,7 @@ public class CandidatureController {
     private final UtilisateurCourantService utilisateurs;
 
     /** GET /api/candidatures?statut=ENVOYE&entrepriseId=3&q=java&page=0&size=20 (filtres facultatifs) */
+    @PreAuthorize("hasRole('ETUDIANT')")
     @GetMapping
     public PageResponse<CandidatureResponse> lister(
             @AuthenticationPrincipal Jwt jwt,
@@ -42,16 +44,19 @@ public class CandidatureController {
     }
 
     /** Candidatures ENVOYE sans réponse depuis 10 jours ou plus. */
+    @PreAuthorize("hasRole('ETUDIANT')")
     @GetMapping("/relances")
     public List<CandidatureResponse> relances(@AuthenticationPrincipal Jwt jwt) {
         return candidatures.relances(idUtilisateur(jwt));
     }
 
+    @PreAuthorize("hasRole('ETUDIANT')")
     @GetMapping("/{id}")
     public CandidatureDetailResponse trouver(@AuthenticationPrincipal Jwt jwt, @PathVariable("id") Long id) {
         return candidatures.trouver(idUtilisateur(jwt), id);
     }
 
+    @PreAuthorize("hasRole('ETUDIANT')")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CandidatureDetailResponse creer(
@@ -60,6 +65,7 @@ public class CandidatureController {
     }
 
     /** Modifie les champs ; le statut se change uniquement avec PATCH /statut. */
+    @PreAuthorize("hasRole('ETUDIANT')")
     @PutMapping("/{id}")
     public CandidatureDetailResponse modifier(
             @AuthenticationPrincipal Jwt jwt, @PathVariable("id") Long id, @Valid @RequestBody CandidatureRequest demande) {
@@ -67,12 +73,14 @@ public class CandidatureController {
     }
 
     /** Corps : { "statut": "ACCEPTE" }. 409 si la transition est interdite. */
+    @PreAuthorize("hasRole('ETUDIANT')")
     @PatchMapping("/{id}/statut")
     public CandidatureDetailResponse changerStatut(
             @AuthenticationPrincipal Jwt jwt, @PathVariable("id") Long id, @Valid @RequestBody StatutRequest demande) {
         return candidatures.changerStatut(idUtilisateur(jwt), id, demande.statut());
     }
 
+    @PreAuthorize("hasRole('ETUDIANT')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void supprimer(@AuthenticationPrincipal Jwt jwt, @PathVariable("id") Long id) {

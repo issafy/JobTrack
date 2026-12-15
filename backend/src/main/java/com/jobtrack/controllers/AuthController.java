@@ -13,6 +13,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -50,18 +51,21 @@ public class AuthController {
     }
 
     /** Redirige vers la page de connexion Keycloak. */
+    @PreAuthorize("permitAll()")
     @GetMapping("/login")
     public ResponseEntity<Void> connexion(HttpServletRequest requete) {
         return versKeycloak(false, requete);
     }
 
     /** Redirige vers la page d'inscription Keycloak. */
+    @PreAuthorize("permitAll()")
     @GetMapping("/register")
     public ResponseEntity<Void> inscription(HttpServletRequest requete) {
         return versKeycloak(true, requete);
     }
 
     /** Retour de Keycloak : vérifie le state, échange le code, renvoie les jetons au frontend. */
+    @PreAuthorize("permitAll()")
     @GetMapping("/callback")
     public ResponseEntity<Void> retour(
             @RequestParam(name = "code", required = false) String code,
@@ -93,12 +97,14 @@ public class AuthController {
     }
 
     /** Nouveaux jetons à partir du refreshToken (le client Keycloak de l'API a besoin de son secret). */
+    @PreAuthorize("permitAll()")
     @PostMapping("/refresh")
     public JetonsResponse rafraichir(@Valid @RequestBody RafraichirRequest demande) {
         return keycloak.rafraichir(demande.refreshToken());
     }
 
     /** Ferme la session Keycloak puis revient sur la page d'accueil du frontend. */
+    @PreAuthorize("permitAll()")
     @GetMapping("/logout")
     public ResponseEntity<Void> deconnexion(@RequestParam(name = "idToken", required = false) String idToken) {
         return redirection(keycloak.urlDeconnexion(idToken, frontendUrl + "/"), new HttpHeaders());

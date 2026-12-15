@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,7 +23,7 @@ import org.springframework.web.context.WebApplicationContext;
 class DonneesDemoTest {
 
     /** Même « sub » que l'utilisateur demo@jobtrack.local du royaume Keycloak. */
-    private static final RequestPostProcessor DEMO = jwt().jwt(j -> j
+    private static final RequestPostProcessor DEMO = jwt().authorities(new SimpleGrantedAuthority("ROLE_ETUDIANT")).jwt(j -> j
             .subject("8b4c6a3e-0d2f-4e51-9a77-1c2d3e4f5a6b")
             .claim("email", "demo@jobtrack.local")
             .claim("given_name", "Camille")

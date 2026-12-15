@@ -27,7 +27,9 @@ Le premier démarrage de Keycloak prend ~1 minute. Le royaume est importé depui
 
 | Accès | Identifiants |
 |---|---|
-| Compte de démo (application) | `demo@jobtrack.local` / `demo` |
+| Étudiant de démo (12 candidatures) | `demo@jobtrack.local` / `demo` |
+| Autres étudiants | `binta.sow@jobtrack.local`, `ousmane.ba@jobtrack.local` / `demo` |
+| Super admin (API `/api/admin/**` uniquement) | `admin@jobtrack.local` / `admin` |
 | Console Keycloak — http://localhost:8081 | `admin` / `admin` |
 
 **Base de données et données de démo**
@@ -80,6 +82,14 @@ Navigateur ──(1) connexion / inscription──▶ Keycloak :8081
 - **Keycloak gère les comptes** : inscription, connexion, déconnexion, mot de passe, modification du profil (pages en français). Spring ne stocke aucun mot de passe.
 - **Utilisateur local** : au premier appel, créer une ligne `utilisateur` liée au compte Keycloak (`keycloakId` = claim `sub`) et la resynchroniser (nom, prénom, email) à chaque requête.
 - **Isolation des données** : toutes les requêtes filtrent par l'utilisateur connecté. Une ressource d'un autre utilisateur renvoie **404**, comme si elle n'existait pas.
+- **Rôles** : stockés en base (`utilisateur.role`), lus à chaque requête par `security/RolesDepuisBase`, vérifiés par `@PreAuthorize` sur chaque endpoint (refus : **403** JSON). Les comptes et leur rôle sont créés par le seed Liquibase (`db/changelog/data/002-comptes-et-roles.sql`) ; un compte créé par l'inscription Keycloak devient `ETUDIANT`.
+
+| Rôle | Endpoints |
+|---|---|
+| `ETUDIANT` | `/api/entreprises`, `/api/candidatures`, `/api/documents`, `/api/entretiens`, `/api/statistiques` (ses propres données) |
+| `SUPER_ADMIN` | `GET /api/admin/etudiants?q=&page=&size=&sort=` (liste + nombre de candidatures), `GET /api/admin/etudiants/{id}` (fiche + statistiques), `GET /api/admin/statistiques` (chiffres de la plateforme). Lecture seule ; pas d'accès aux endpoints étudiant. |
+| Les deux | `GET /api/utilisateurs/moi` (profil + `role`) |
+| Public | `/api/auth/**`, Swagger |
 
 ### Backend — `backend/src/main/java/com/jobtrack`
 
@@ -119,6 +129,7 @@ Branches : `feature/<module>`, fusion dans `main` **chaque soir**.
 ## Écarts avec le cahier des charges
 
 - **Keycloak remplace** `POST /api/auth/register|login` et BCrypt : `GET /api/auth/login` et `/register` redirigent vers les pages Keycloak (thème JobTrack), qui hachent elles-mêmes les mots de passe. L'API reste sécurisée par JWT.
+- **Rôle super admin** (absent du cahier des charges) : consultation des étudiants et statistiques globales, voir *Rôles* ci-dessus. Dans Angular, le super admin arrive sur `/admin` (vue d'ensemble, liste et fiche des étudiants) ; l'espace étudiant lui est fermé, et inversement.
 - Endpoints ajoutés : `GET /api/candidatures/relances`, ainsi que des filtres `GET /api/entretiens?debut=&fin=` et `GET /api/candidatures?statut=&entrepriseId=&q=`.
 - Supprimer un document utilisé le détache des candidatures concernées. Supprimer une candidature supprime aussi ses entretiens et son historique.
 - Modèle de données et corrections du diagramme de classes : [`docs/modele-et-flux.md`](docs/modele-et-flux.md).

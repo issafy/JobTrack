@@ -2,7 +2,8 @@
 
 Ce document décrit le modèle de données prévu par le cahier des charges, et les corrections apportées au diagramme `diagramme_de_classeProjet.moo`.
 
-Un seul acteur : l'**étudiant**. Il ne voit que ses propres données.
+Acteur principal : l'**étudiant**. Il ne voit que ses propres données.
+Ajout par rapport au cahier des charges : un **super admin** qui consulte, en lecture seule, la liste des étudiants, leur fiche et les statistiques globales (rôle `Utilisateur.role`).
 
 ---
 
@@ -18,6 +19,7 @@ classDiagram
         String email
         String nom
         String prenom
+        Role role
     }
     class Entreprise {
         Long id
@@ -78,11 +80,12 @@ classDiagram
 | `TypeCandidature` | `STAGE`, `EMPLOI` | |
 | `TypeDocument` | `CV`, `LETTRE` | |
 | `ModeEntretien` | `PRESENTIEL`, `VISIO`, `TELEPHONE` | |
+| `Role` | `ETUDIANT`, `SUPER_ADMIN` | Stocké en base ; défaut `ETUDIANT` à la première connexion |
 
 ### Tables
 
 ```
-utilisateur       (id, keycloak_id, email, nom, prenom)
+utilisateur       (id, keycloak_id, email, nom, prenom, role)
 entreprise        (id, nom, secteur, ville, site_web, contact_nom, contact_email, contact_tel, utilisateur_id)
 candidature       (id, poste, type, date_envoi, statut, source, notes, utilisateur_id, entreprise_id, cv_id, lettre_id)
 document          (id, nom, type, chemin_fichier, date_ajout, taille, utilisateur_id)
@@ -126,3 +129,5 @@ Le fichier `.moo` n'a pas été modifié. Ces corrections sont à reporter dans 
 | Relance : `ENVOYE` depuis 10 jours ou plus | `GET /api/candidatures/relances` |
 | Taux d'entretien = candidatures avec au moins un entretien ÷ total | `StatistiquesService` |
 | Chaque utilisateur ne voit que ses données ; sinon 404 | Toutes les requêtes filtrent par `utilisateurId` |
+| Endpoints étudiant réservés à `ETUDIANT`, endpoints `/api/admin/**` à `SUPER_ADMIN` ; sinon 403 | `@PreAuthorize` sur chaque endpoint, rôle lu en base par `RolesDepuisBase` |
+| Un compte créé par l'inscription Keycloak est `ETUDIANT` | `Utilisateur.role` (valeur par défaut) |

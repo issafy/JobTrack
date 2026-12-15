@@ -10,6 +10,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -26,6 +27,7 @@ public class EntretienController {
      * Calendrier : GET /api/entretiens?debut=2026-12-01T00:00:00&fin=2027-01-01T00:00:00
      * Fiche candidature : GET /api/entretiens?candidatureId=5
      */
+    @PreAuthorize("hasRole('ETUDIANT')")
     @GetMapping
     public List<EntretienResponse> lister(
             @AuthenticationPrincipal Jwt jwt,
@@ -37,24 +39,28 @@ public class EntretienController {
         return entretiens.lister(idUtilisateur(jwt), candidatureId, debut, fin);
     }
 
+    @PreAuthorize("hasRole('ETUDIANT')")
     @GetMapping("/{id}")
     public EntretienResponse trouver(@AuthenticationPrincipal Jwt jwt, @PathVariable("id") Long id) {
         return entretiens.trouver(idUtilisateur(jwt), id);
     }
 
     /** Une candidature ENVOYE passe automatiquement à ENTRETIEN. */
+    @PreAuthorize("hasRole('ETUDIANT')")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public EntretienResponse creer(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody EntretienRequest demande) {
         return entretiens.creer(idUtilisateur(jwt), demande);
     }
 
+    @PreAuthorize("hasRole('ETUDIANT')")
     @PutMapping("/{id}")
     public EntretienResponse modifier(
             @AuthenticationPrincipal Jwt jwt, @PathVariable("id") Long id, @Valid @RequestBody EntretienRequest demande) {
         return entretiens.modifier(idUtilisateur(jwt), id, demande);
     }
 
+    @PreAuthorize("hasRole('ETUDIANT')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void supprimer(@AuthenticationPrincipal Jwt jwt, @PathVariable("id") Long id) {

@@ -12,4 +12,7 @@ public interface DocumentRepository extends JpaRepository<Document, Long> {
     List<Document> findByUtilisateurIdOrderByDateAjoutDescIdDesc(Long utilisateurId);
 
     Optional<Document> findByIdAndUtilisateurId(Long id, Long utilisateurId);
+
+    /** Fiche étudiant (super admin). */
+    long countByUtilisateurId(Long utilisateurId);
 }

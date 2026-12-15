@@ -23,4 +23,7 @@ public interface EntrepriseRepository extends JpaRepository<Entreprise, Long> {
                    or lower(e.ville) like lower(concat('%', :q, '%')))
             """)
     Page<Entreprise> rechercher(@Param("utilisateurId") Long utilisateurId, @Param("q") String q, Pageable pageable);
+
+    /** Fiche étudiant (super admin). */
+    long countByUtilisateurId(Long utilisateurId);
 }

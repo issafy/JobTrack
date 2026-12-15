@@ -19,6 +19,7 @@ import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
@@ -45,7 +46,7 @@ class CandidatureApiTest {
 
     private static RequestPostProcessor nouvelUtilisateur() {
         String sub = "test-" + UUID.randomUUID();
-        return jwt().jwt(j -> j.subject(sub).claim("email", sub + "@test.local")
+        return jwt().authorities(new SimpleGrantedAuthority("ROLE_ETUDIANT")).jwt(j -> j.subject(sub).claim("email", sub + "@test.local")
                 .claim("given_name", "Test").claim("family_name", "Utilisateur"));
     }
 

@@ -9,8 +9,8 @@
 --preconditions onFail:MARK_RAN
 --precondition-sql-check expectedResult:0 SELECT COUNT(*) FROM utilisateur WHERE keycloak_id = '8b4c6a3e-0d2f-4e51-9a77-1c2d3e4f5a6b'
 
--- Utilisateur (même id que l'utilisateur du royaume Keycloak importé)
-INSERT INTO utilisateur (keycloak_id, email, nom, prenom) VALUES ('8b4c6a3e-0d2f-4e51-9a77-1c2d3e4f5a6b', 'demo@jobtrack.local', 'Martin', 'Camille');
+-- Utilisateur (même id que l'utilisateur du royaume Keycloak importé), rôle ETUDIANT
+INSERT INTO utilisateur (keycloak_id, email, nom, prenom, role) VALUES ('8b4c6a3e-0d2f-4e51-9a77-1c2d3e4f5a6b', 'demo@jobtrack.local', 'Martin', 'Camille', 'ETUDIANT');
 
 -- Entreprises
 INSERT INTO entreprise (nom, secteur, ville, site_web, contact_nom, contact_email, contact_tel, utilisateur_id) VALUES ('Atlas Informatique', 'Services numériques', 'Dakar', 'https://atlas-informatique.example', 'Awa Ndiaye', 'recrutement@atlas-informatique.example', '+221 33 800 10 10', (SELECT id FROM utilisateur WHERE keycloak_id = '8b4c6a3e-0d2f-4e51-9a77-1c2d3e4f5a6b'));

@@ -57,6 +57,9 @@ public interface CandidatureRepository extends JpaRepository<Candidature, Long> 
 
     long countByUtilisateurIdAndStatut(Long utilisateurId, Statut statut);
 
+    /** Statistiques globales (super admin). */
+    long countByStatut(Statut statut);
+
     /** Envois par mois : chaque ligne = {année, mois, nombre}, du plus ancien au plus récent. */
     @Query("""
             select year(c.dateEnvoi), month(c.dateEnvoi), count(c)

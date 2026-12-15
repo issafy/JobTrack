@@ -6,7 +6,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * L'étudiant : seul acteur de l'application. Possède entreprises, candidatures et documents.
+ * Un compte de l'application : un étudiant (possède entreprises, candidatures et documents)
+ * ou un super administrateur (consultation globale, voir {@link Role}).
  *
  * Pas de mot de passe : il est géré par Keycloak. Le lien avec le compte Keycloak se fait
  * par keycloakId (claim « sub » du jeton JWT).
@@ -31,4 +32,9 @@ public class Utilisateur {
     private String nom;
 
     private String prenom;
+
+    /** Les comptes créés à la première connexion sont des étudiants ; les autres rôles viennent du seed. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private Role role = Role.ETUDIANT;
 }

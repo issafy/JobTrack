@@ -40,4 +40,8 @@ public interface EntretienRepository extends JpaRepository<Entretien, Long> {
             @Param("candidatureId") Long candidatureId,
             @Param("debut") LocalDateTime debut,
             @Param("fin") LocalDateTime fin);
+
+    /** Statistiques globales (super admin) : candidatures ayant au moins un entretien, tous étudiants confondus. */
+    @Query("select count(distinct e.candidature.id) from Entretien e")
+    long compterToutesCandidaturesAvecEntretien();
 }
