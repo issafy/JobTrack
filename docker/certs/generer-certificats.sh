@@ -44,6 +44,8 @@ if [ ! -f "$SORTIE/ca.key" ]; then
 fi
 
 # 2. Certificat de l'API (397 jours, la durée maximale acceptée par les navigateurs), clé EC P-256 chiffrée
+#    Signatures ECDSA : ni Java ni Caddy n'acceptent encore les certificats ML-DSA en TLS ; le post-quantique
+#    porte sur l'échange de clés (X25519MLKEM768, voir README).
 if [ ! -f "$SORTIE/backend.crt" ] || [ "$FORCE" = "--force" ]; then
   openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 \
     -aes-256-cbc -pass env:SSL_KEY_PASSWORD -out "$SORTIE/backend.key"

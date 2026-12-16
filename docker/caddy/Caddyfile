@@ -24,6 +24,8 @@
 			transport http {
 				tls_trust_pool file /certs/ca.crt
 				tls_server_name backend
+				# Échange de clés hybride post-quantique uniquement (X25519 + ML-KEM-768)
+				tls_curves x25519mlkem768
 			}
 		}
 	}

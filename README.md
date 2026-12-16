@@ -101,16 +101,24 @@ openssl verify -CAfile ca.crt backend.crt                        # backend.crt: 
 openssl x509 -in backend.crt -noout -subject -enddate -ext subjectAltName
 ```
 
-*Configuration Spring.* Un *SSL bundle* PEM charge `backend.crt` et `backend.key` (mot de passe `SSL_KEY_PASSWORD`), vérifie que la clé correspond au certificat et les **recharge à chaud** quand les fichiers sont remplacés (renouvellement sans redémarrage). TLS 1.3 et 1.2 seulement, suites ECDHE + AEAD (GCM / ChaCha20-Poly1305) uniquement, HTTP/2.
+*Configuration Spring.* Un *SSL bundle* PEM charge `backend.crt` et `backend.key` (mot de passe `SSL_KEY_PASSWORD`), vérifie que la clé correspond au certificat et les **recharge à chaud** quand les fichiers sont remplacés (renouvellement sans redémarrage). TLS 1.3 uniquement, suites AEAD (AES-256-GCM, ChaCha20-Poly1305, AES-128-GCM), HTTP/2.
+
+*Post-quantique.* L'échange de clés est **hybride post-quantique : X25519MLKEM768** (X25519 + ML-KEM-768, FIPS 203), seul groupe accepté par l'API (`config/TlsPostQuantiqueConfig`, réglable par `TLS_GROUPS`). Il protège dès aujourd'hui le trafic contre un déchiffrement ultérieur par un ordinateur quantique (« enregistrer maintenant, déchiffrer plus tard »).
+- Il faut Java 27+ : l'image de l'API est compilée pour Java 17 (cahier des charges) mais exécutée sur un JRE 27 (Java 17 à 25 ne proposent pas ML-KEM en TLS).
+- Le réglage ne vise que le serveur HTTPS : les connexions sortantes de l'API (MySQL, SMTP, Keycloak) gardent les groupes classiques, que ces serveurs ne connaissent pas encore.
+- Caddy l'impose aussi vers l'API (`tls_curves x25519mlkem768`) et le propose en premier aux navigateurs en mode HTTPS (Chrome, Firefox et Edge récents le négocient).
+- Les **signatures** restent ECDSA : ni Java ni Caddy (Go) n'acceptent encore de certificats ML-DSA (FIPS 204) en TLS. OpenSSL 3.5+ sait déjà en produire, pour le jour où ce sera possible : `openssl genpkey -algorithm ML-DSA-65 -out cle-mldsa.key`.
 
 ```bash
-# Contrôles
-echo | openssl s_client -connect localhost:8443 -CAfile docker/certs/dev/ca.crt | grep -E "^New,|Verify return"   # → TLSv1.3, 0 (ok)
-echo | openssl s_client -connect localhost:8443 -CAfile docker/certs/dev/ca.crt -tls1_1                         # → refusé
-curl --cacert docker/certs/dev/ca.crt https://localhost:8443/api/utilisateurs/moi                            # → 401
+# Contrôles (OpenSSL 3.5+)
+echo | openssl s_client -connect localhost:8443 -CAfile docker/certs/dev/ca.crt -groups X25519MLKEM768 \
+  | grep -E "Negotiated TLS1.3 group|^New,"       # → X25519MLKEM768, TLSv1.3
+echo | openssl s_client -connect localhost:8443 -CAfile docker/certs/dev/ca.crt -groups X25519   # → refusé
+echo | openssl s_client -connect localhost:8443 -CAfile docker/certs/dev/ca.crt -tls1_2          # → refusé
+curl --cacert docker/certs/dev/ca.crt https://localhost:8443/api/utilisateurs/moi             # → 401 (curl lié à OpenSSL 3.5+)
 ```
 
-*Production.* Remplacer `backend.crt` / `backend.key` par un certificat d'une vraie AC (mêmes noms, PEM) et donner à Caddy l'AC correspondante. `./mvnw spring-boot:run` et les tests restent en HTTP sur 8080 (sans le profil `tls`) ; pour l'API en HTTPS hors Docker : `SPRING_PROFILES_ACTIVE=dev,tls` (et `SSL_KEY_PASSWORD`), sur https://localhost:8443.
+*Production.* Remplacer `backend.crt` / `backend.key` par un certificat d'une vraie AC (mêmes noms, PEM) et donner à Caddy l'AC correspondante. `./mvnw spring-boot:run` et les tests restent en HTTP sur 8080 (sans le profil `tls`) ; l'API en HTTPS hors Docker demande Java 27+ (sinon `TLS_GROUPS=x25519`).
 
 **Développer une partie hors Docker** (débogueur, rechargement à chaud) : le proxy reste le point d'entrée, on lui indique où trouver le processus local, puis on arrête le conteneur correspondant.
 ```bash
