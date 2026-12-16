@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 /**
  * Un compte de l'application : un étudiant (possède entreprises, candidatures et documents)
@@ -37,4 +38,9 @@ public class Utilisateur {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private Role role = Role.ETUDIANT;
+
+    /** Préférence : envoyer chaque nouvelle candidature par e-mail à l'entreprise (modifiable à chaque saisie). */
+    @ColumnDefault("false")
+    @Column(nullable = false)
+    private boolean envoiAutomatique = false;
 }

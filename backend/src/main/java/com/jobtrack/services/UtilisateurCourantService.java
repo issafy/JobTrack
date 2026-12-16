@@ -26,6 +26,14 @@ public class UtilisateurCourantService {
         return u;
     }
 
+    /** L'étudiant choisit si ses nouvelles candidatures partent par e-mail par défaut. */
+    @Transactional
+    public Utilisateur changerPreferences(Jwt jwt, boolean envoiAutomatique) {
+        Utilisateur u = depuis(jwt);
+        u.setEnvoiAutomatique(envoiAutomatique);
+        return u;
+    }
+
     private Utilisateur creer(Jwt jwt) {
         Utilisateur u = new Utilisateur();
         u.setKeycloakId(jwt.getSubject());

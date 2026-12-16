@@ -29,7 +29,10 @@ public class AuthKeycloakService {
     private static final SecureRandom ALEATOIRE = new SecureRandom();
     private static final Base64.Encoder BASE64_URL = Base64.getUrlEncoder().withoutPadding();
 
+    /** Adresse vue par le navigateur (pages de connexion, déconnexion). */
     private final String urlRealm;
+    /** Adresse vue par l'API (échange de code, rafraîchissement) : différente derrière Docker Compose. */
+    private final String urlRealmInterne;
     private final String clientId;
     private final String clientSecret;
     private final String callbackUrl;
@@ -37,11 +40,13 @@ public class AuthKeycloakService {
 
     public AuthKeycloakService(
             @Value("${app.auth.keycloak-url}") String keycloakUrl,
+            @Value("${app.auth.keycloak-internal-url}") String keycloakUrlInterne,
             @Value("${app.auth.realm}") String realm,
             @Value("${app.auth.client-id}") String clientId,
             @Value("${app.auth.client-secret}") String clientSecret,
             @Value("${app.auth.callback-url}") String callbackUrl) {
         this.urlRealm = keycloakUrl + "/realms/" + realm + "/protocol/openid-connect";
+        this.urlRealmInterne = keycloakUrlInterne + "/realms/" + realm + "/protocol/openid-connect";
         this.clientId = clientId;
         this.clientSecret = clientSecret;
         this.callbackUrl = callbackUrl;
@@ -108,7 +113,7 @@ public class AuthKeycloakService {
         Map<String, Object> reponse;
         try {
             reponse = http.post()
-                    .uri(urlRealm + "/token")
+                    .uri(urlRealmInterne + "/token")
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .body(formulaire)
                     .retrieve()

@@ -2,6 +2,7 @@ package com.jobtrack.dto;
 
 import com.jobtrack.models.Candidature;
 import com.jobtrack.models.Statut;
+import com.jobtrack.models.StatutEmail;
 import com.jobtrack.models.TypeCandidature;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -16,6 +17,7 @@ public record CandidatureDetailResponse(
         String source, String notes,
         Long entrepriseId, String entrepriseNom,
         Long cvId, String cvNom, Long lettreId, String lettreNom,
+        StatutEmail statutEmail, String emailDestinataire, LocalDateTime emailDate,
         List<Changement> historique) {
 
     public record Changement(Statut ancienStatut, Statut nouveauStatut, LocalDateTime date) {}
@@ -28,6 +30,7 @@ public record CandidatureDetailResponse(
         return new CandidatureDetailResponse(
                 r.id(), r.poste(), r.type(), r.dateEnvoi(), r.statut(), r.source(), r.notes(),
                 r.entrepriseId(), r.entrepriseNom(), r.cvId(), r.cvNom(), r.lettreId(), r.lettreNom(),
+                r.statutEmail(), r.emailDestinataire(), r.emailDate(),
                 historique);
     }
 }

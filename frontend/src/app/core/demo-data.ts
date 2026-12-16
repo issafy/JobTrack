@@ -11,6 +11,7 @@ export const DEMO_UTILISATEUR: Utilisateur = {
   nom: 'Amrani',
   email: 'yanis.amrani@ecole.fr',
   role: 'ETUDIANT',
+  envoiAutomatique: false,
 };
 
 export const DEMO_ENTREPRISES: Entreprise[] = [

@@ -1,7 +1,125 @@
-# Infrastructure locale : `docker compose up -d`
-#   MySQL     → localhost:3306 (jobtrack / jobtrack) — port modifiable via MYSQL_PORT
-#   Keycloak  → http://localhost:8081  (console admin : admin / admin)
+# JobTrack au complet : `docker compose up -d --build`, puis http://localhost
+#
+#   proxy     Caddy, seul point d'entrée (ports 80/443) : /  /api  /keycloak
+#   frontend  build Angular servi en statique
+#   backend   API Spring Boot
+#   keycloak  IAM (console : http://localhost/keycloak/admin — admin / admin)
+#   mysql     base de l'API et de Keycloak (exposée sur localhost:3306 pour l'IDE)
+#
+# Réglages dans .env (modèle : .env.example) : identifiants SMTP, adresse publique, HTTPS…
+# Pour développer une partie hors Docker, voir README (section « Docker Compose »).
+
+x-adresse-publique: &adresse-publique ${PUBLIC_URL:-http://localhost}
+
 services:
+  proxy:
+    image: caddy:2-alpine
+    container_name: jobtrack-proxy
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-http://localhost}
+      BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-backend:8443}
+      FRONTEND_UPSTREAM: ${FRONTEND_UPSTREAM:-frontend:80}
+      KEYCLOAK_UPSTREAM: ${KEYCLOAK_UPSTREAM:-keycloak:8080}
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # AC JobTrack : seule autorité acceptée pour le certificat de l'API
+      - ./docker/certs/dev/ca.crt:/certs/ca.crt:ro
+      # Certificats (autorité locale ou Let's Encrypt) conservés entre deux redémarrages
+      - caddy-data:/data
+      - caddy-config:/config
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    image: jobtrack-frontend
+    container_name: jobtrack-frontend
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    image: jobtrack-backend
+    container_name: jobtrack-backend
+    environment:
+      # Profil tls : HTTPS sur 8443 avec le certificat et la clé PEM ci-dessous (application-tls.properties)
+      SPRING_PROFILES_ACTIVE: dev,tls
+      SSL_CERT_FILE: /run/certs/backend.crt
+      SSL_KEY_FILE: /run/certs/backend.key
+      SSL_KEY_PASSWORD: ${SSL_KEY_PASSWORD:?lancer docker/certs/generer-certificats.sh}
+      DB_HOST: mysql
+      DB_PORT: 3306
+      PUBLIC_URL: *adresse-publique
+      # L'API joint Keycloak par le réseau Docker, sans passer par le proxy
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080/keycloak
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-jobtrack-backend-secret-dev}
+      SEED: ${SEED:-true}
+      MAIL_HOST: ${MAIL_HOST:-sandbox.smtp.mailtrap.io}
+      MAIL_PORT: ${MAIL_PORT:-2525}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-candidatures@jobtrack.local}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+    ports:
+      # Accès direct en HTTPS depuis la machine (curl --cacert docker/certs/dev/ca.crt https://localhost:8443/…)
+      - "127.0.0.1:${BACKEND_HTTPS_PORT:-8443}:8443"
+    volumes:
+      - uploads:/data/uploads
+      - ./docker/certs/dev/backend.crt:/run/certs/backend.crt:ro
+      - ./docker/certs/dev/backend.key:/run/certs/backend.key:ro
+    depends_on:
+      mysql:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.2
+    container_name: jobtrack-keycloak
+    # Le royaume "jobtrack" est importé au démarrage s'il n'existe pas encore.
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:-admin}
+      KC_DB: mysql
+      KC_DB_URL: jdbc:mysql://mysql:3306/keycloak
+      KC_DB_USERNAME: jobtrack
+      KC_DB_PASSWORD: jobtrack
+      # Servi sous /keycloak derrière le proxy ; liens (e-mails, émetteur des jetons) construits sur l'adresse publique
+      KC_HTTP_RELATIVE_PATH: /keycloak
+      KC_HTTP_ENABLED: "true"
+      KC_HOSTNAME: ${PUBLIC_URL:-http://localhost}/keycloak
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      # Lus par realm-jobtrack.json (${APP_URL}, ${MAIL_...})
+      APP_URL: *adresse-publique
+      MAIL_HOST: ${MAIL_HOST:-sandbox.smtp.mailtrap.io}
+      MAIL_PORT: ${MAIL_PORT:-2525}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-candidatures@jobtrack.local}
+      MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+    volumes:
+      - ./keycloak/realm-jobtrack.json:/opt/keycloak/data/import/realm-jobtrack.json:ro
+      # Thème de connexion JobTrack (en start-dev, les modifications sont visibles sans redémarrer)
+      - ./keycloak/themes/jobtrack:/opt/keycloak/themes/jobtrack:ro
+    healthcheck:
+      # Pas de curl dans l'image : requête HTTP à la main sur le port de gestion (9000)
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /keycloak/health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
   mysql:
     image: mysql:8.4
     container_name: jobtrack-mysql
@@ -11,7 +129,8 @@ services:
       MYSQL_PASSWORD: jobtrack
       MYSQL_ROOT_PASSWORD: root
     ports:
-      - "${MYSQL_PORT:-3306}:3306"   # si 3306 est déjà pris : MYSQL_PORT=3307 docker compose up -d (et DB_PORT=3307 pour Spring)
+      # Pour l'IDE / l'API lancée hors Docker. Si 3306 est pris : MYSQL_PORT=3307 dans .env
+      - "${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql-data:/var/lib/mysql
       - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
@@ -19,29 +138,10 @@ services:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-proot"]
       interval: 5s
       retries: 20
-
-  keycloak:
-    image: quay.io/keycloak/keycloak:26.8.2
-    container_name: jobtrack-keycloak
-    # Le royaume "jobtrack" est importé au démarrage s'il n'existe pas encore.
-    command: start-dev --import-realm
-    environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-      KC_HTTP_PORT: 8080
-      KC_DB: mysql
-      KC_DB_URL: jdbc:mysql://mysql:3306/keycloak
-      KC_DB_USERNAME: jobtrack
-      KC_DB_PASSWORD: jobtrack
-    ports:
-      - "8081:8080"
-    volumes:
-      - ./keycloak/realm-jobtrack.json:/opt/keycloak/data/import/realm-jobtrack.json:ro
-      # Thème de connexion JobTrack (en start-dev, les modifications sont visibles sans redémarrer)
-      - ./keycloak/themes/jobtrack:/opt/keycloak/themes/jobtrack:ro
-    depends_on:
-      mysql:
-        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   mysql-data:
+  uploads:
+  caddy-data:
+  caddy-config:

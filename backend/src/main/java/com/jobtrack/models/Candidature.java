@@ -2,6 +2,7 @@ package com.jobtrack.models;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.Getter;
@@ -59,6 +60,16 @@ public class Candidature {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "lettre_id")
     private Document lettre;
+
+    /** Envoi par e-mail à l'entreprise : null si non demandé. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 15)
+    private StatutEmail statutEmail;
+
+    /** Adresse à laquelle la candidature a été envoyée (ou tentée). */
+    private String emailDestinataire;
+
+    private LocalDateTime emailDate;
 
     /** Supprimer une candidature supprime ses entretiens et son historique. */
     @OneToMany(mappedBy = "candidature", cascade = CascadeType.ALL, orphanRemoval = true)

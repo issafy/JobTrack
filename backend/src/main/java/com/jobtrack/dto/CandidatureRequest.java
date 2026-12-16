@@ -7,7 +7,11 @@ import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
-/** Création ou modification d'une candidature. Le statut se change via PATCH /statut. */
+/**
+ * Création ou modification d'une candidature. Le statut se change via PATCH /statut.
+ * envoyerParEmail (création uniquement) : true/false force l'envoi à l'entreprise pour cette candidature ;
+ * absent = préférence de l'utilisateur (envoiAutomatique). Ignoré en modification.
+ */
 public record CandidatureRequest(
         @NotBlank(message = "Le poste est obligatoire.") @Size(max = 150, message = "150 caractères maximum.") String poste,
         @NotNull(message = "Le type (STAGE ou EMPLOI) est obligatoire.") TypeCandidature type,
@@ -17,4 +21,5 @@ public record CandidatureRequest(
         @Size(max = 5000, message = "5000 caractères maximum.") String notes,
         @NotNull(message = "L'entreprise est obligatoire.") Long entrepriseId,
         Long cvId,
-        Long lettreId) {}
+        Long lettreId,
+        Boolean envoyerParEmail) {}

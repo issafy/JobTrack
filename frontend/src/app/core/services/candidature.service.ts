@@ -87,8 +87,12 @@ export class CandidatureService {
   }
 
   /** Une nouvelle candidature a le statut « envoyé » (fixé par le serveur, qui écrit aussi l'historique). */
-  creer(data: CandidatureSaisie): Observable<Candidature> {
-    return this.http.post<CandidatureDetailApi>(`${API}/candidatures`, data).pipe(
+  /**
+   * envoyerParEmail : true/false force l'envoi à l'entreprise pour cette candidature ;
+   * absent = préférence « envoi automatique » de l'utilisateur. Le résultat revient dans statutEmail.
+   */
+  creer(data: CandidatureSaisie, envoyerParEmail?: boolean): Observable<Candidature> {
+    return this.http.post<CandidatureDetailApi>(`${API}/candidatures`, { ...data, envoyerParEmail }).pipe(
       map((d) => this.appliquer(d)),
       traduireErreur(),
     );

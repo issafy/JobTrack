@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom, map, Observable, tap } from 'rxjs';
+import { traduireErreur } from '../api';
 import { Role, Utilisateur } from '../models';
 
 /** Jetons Keycloak, tels que renvoyés par l'API (callback et POST /api/auth/refresh). */
@@ -19,6 +20,7 @@ interface Profil {
   nom: string | null;
   prenom: string | null;
   role: Role;
+  envoiAutomatique: boolean;
 }
 
 const CLE_STOCKAGE = 'jobtrack.jetons';
@@ -134,6 +136,15 @@ export class AuthService {
     return this.rafraichissement;
   }
 
+  /** PATCH /api/utilisateurs/moi/preferences : envoi automatique des nouvelles candidatures. */
+  changerEnvoiAutomatique(envoiAutomatique: boolean): Observable<Utilisateur> {
+    return this.http.patch<Profil>('/api/utilisateurs/moi/preferences', { envoiAutomatique }).pipe(
+      map((p): Utilisateur => ({ id: p.id, email: p.email, nom: p.nom ?? '', prenom: p.prenom ?? '', role: p.role, envoiAutomatique: p.envoiAutomatique })),
+      tap((u) => this._utilisateur.set(u)),
+      traduireErreur(),
+    );
+  }
+
   /** Vrai si l'utilisateur a l'un des rôles donnés (aucun rôle donné = tout le monde). */
   aLeRole(roles?: Role[]): boolean {
     if (!roles || roles.length === 0) return true;
@@ -143,7 +154,7 @@ export class AuthService {
 
   private chargerProfil(): Observable<Utilisateur> {
     return this.http.get<Profil>('/api/utilisateurs/moi').pipe(
-      map((p): Utilisateur => ({ id: p.id, email: p.email, nom: p.nom ?? '', prenom: p.prenom ?? '', role: p.role })),
+      map((p): Utilisateur => ({ id: p.id, email: p.email, nom: p.nom ?? '', prenom: p.prenom ?? '', role: p.role, envoiAutomatique: p.envoiAutomatique })),
       tap({ next: (u) => this._utilisateur.set(u), error: () => this.oublier() }),
     );
   }

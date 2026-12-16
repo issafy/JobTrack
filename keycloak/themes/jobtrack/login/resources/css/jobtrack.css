@@ -197,3 +197,10 @@ body.jt-body #kc-info { text-align: center; color: var(--jt-muted); font-size: 1
   body.jt-body .pf-v5-c-login__main-body,
   body.jt-body .pf-v5-c-login__main-footer { padding-inline: 20px; }
 }
+
+.jt-profil-intro {
+  margin: 0 0 16px;
+  color: var(--jt-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}

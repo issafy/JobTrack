@@ -20,6 +20,7 @@ classDiagram
         String nom
         String prenom
         Role role
+        boolean envoiAutomatique
     }
     class Entreprise {
         Long id
@@ -39,6 +40,9 @@ classDiagram
         Statut statut
         String source
         String notes
+        StatutEmail statutEmail
+        String emailDestinataire
+        LocalDateTime emailDate
     }
     class Document {
         Long id
@@ -81,13 +85,15 @@ classDiagram
 | `TypeDocument` | `CV`, `LETTRE` | |
 | `ModeEntretien` | `PRESENTIEL`, `VISIO`, `TELEPHONE` | |
 | `Role` | `ETUDIANT`, `SUPER_ADMIN` | Stocké en base ; défaut `ETUDIANT` à la première connexion |
+| `StatutEmail` | `ENVOYE`, `ECHEC`, `SANS_CONTACT` | Résultat de l'envoi de la candidature à l'entreprise (`null` : non demandé) |
 
 ### Tables
 
 ```
-utilisateur       (id, keycloak_id, email, nom, prenom, role)
+utilisateur       (id, keycloak_id, email, nom, prenom, role, envoi_automatique)
 entreprise        (id, nom, secteur, ville, site_web, contact_nom, contact_email, contact_tel, utilisateur_id)
-candidature       (id, poste, type, date_envoi, statut, source, notes, utilisateur_id, entreprise_id, cv_id, lettre_id)
+candidature       (id, poste, type, date_envoi, statut, source, notes, utilisateur_id, entreprise_id, cv_id, lettre_id,
+                   statut_email, email_destinataire, email_date)
 document          (id, nom, type, chemin_fichier, date_ajout, taille, utilisateur_id)
 entretien         (id, date_heure, mode, lieu_ou_lien, notes, candidature_id)
 historique_statut (id, ancien_statut, nouveau_statut, date, candidature_id)
@@ -131,3 +137,6 @@ Le fichier `.moo` n'a pas été modifié. Ces corrections sont à reporter dans 
 | Chaque utilisateur ne voit que ses données ; sinon 404 | Toutes les requêtes filtrent par `utilisateurId` |
 | Endpoints étudiant réservés à `ETUDIANT`, endpoints `/api/admin/**` à `SUPER_ADMIN` ; sinon 403 | `@PreAuthorize` sur chaque endpoint, rôle lu en base par `RolesDepuisBase` |
 | Un compte créé par l'inscription Keycloak est `ETUDIANT` | `Utilisateur.role` (valeur par défaut) |
+| L'adresse e-mail doit être vérifiée (lien envoyé à l'inscription) ; sinon aucun droit | Keycloak `verifyEmail`, `RolesDepuisBase` (claim `email_verified`) |
+| Mot de passe, prénom et nom ne sont demandés qu'après la vérification de l'adresse | Actions requises Keycloak (`UPDATE_PASSWORD`, `UPDATE_PROFILE` après `VERIFY_EMAIL`), thème `register.ftl` |
+| À la création, envoi par e-mail au contact de l'entreprise si demandé (case, sinon préférence) ; un échec n'empêche pas l'enregistrement | `CandidatureService.creer`, `EnvoiCandidatureService` |

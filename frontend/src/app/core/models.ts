@@ -9,6 +9,8 @@ export type Statut = 'ENVOYE' | 'ENTRETIEN' | 'ACCEPTE' | 'REFUSE';
 export type TypeCandidature = 'STAGE' | 'EMPLOI';
 export type TypeDocument = 'CV' | 'LETTRE';
 export type ModeEntretien = 'VISIO' | 'PRESENTIEL' | 'TELEPHONE';
+/** Résultat de l'envoi de la candidature par e-mail à l'entreprise. */
+export type StatutEmail = 'ENVOYE' | 'ECHEC' | 'SANS_CONTACT';
 
 /** Rôle renvoyé par GET /api/utilisateurs/moi (affichage seulement : Spring vérifie chaque endpoint). */
 export type Role = 'ETUDIANT' | 'SUPER_ADMIN';
@@ -19,6 +21,8 @@ export interface Utilisateur {
   prenom: string;
   email: string;
   role: Role;
+  /** Préférence : envoyer chaque nouvelle candidature par e-mail à l'entreprise. */
+  envoiAutomatique: boolean;
 }
 
 export interface Entreprise {
@@ -44,6 +48,11 @@ export interface Candidature {
   entrepriseId: number;
   cvId: number | null;
   lettreId: number | null;
+  /** Envoi par e-mail à l'entreprise (absent/null : non demandé). Renseigné par le serveur. */
+  statutEmail?: StatutEmail | null;
+  emailDestinataire?: string | null;
+  /** Date et heure ISO de l'envoi (ou de la tentative). */
+  emailDate?: string | null;
 }
 
 export interface DocumentPdf {

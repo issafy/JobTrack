@@ -18,6 +18,20 @@
             {{ entrepriseNom() }} · {{ typeLibelle() }} · envoyée le {{ c.dateEnvoi | date: 'dd/MM/yyyy' }}
             @if (c.source) { via {{ c.source }} }
           </p>
+          @switch (c.statutEmail) {
+            @case ('ENVOYE') {
+              <p class="email-etat ok"><app-icon name="mail" [size]="16" />
+                E-mail envoyé à {{ c.emailDestinataire }} le {{ c.emailDate | date: "dd/MM/yyyy 'à' HH:mm" }}</p>
+            }
+            @case ('ECHEC') {
+              <p class="email-etat ko"><app-icon name="alert" [size]="16" />
+                L'envoi de l'e-mail à {{ c.emailDestinataire }} a échoué (serveur de messagerie indisponible). La candidature est bien enregistrée.</p>
+            }
+            @case ('SANS_CONTACT') {
+              <p class="email-etat ko"><app-icon name="alert" [size]="16" />
+                E-mail non envoyé : l'entreprise n'a pas d'adresse de contact.</p>
+            }
+          }
         } @else {
           <h1>Nouvelle candidature</h1>
           <p class="muted">Elle sera créée avec le statut « Envoyé ».</p>
@@ -124,6 +138,22 @@
             </select>
           </div>
         </div>
+
+        @if (estNouvelle()) {
+          <div class="envoi-email">
+            <label class="case">
+              <input type="checkbox" [checked]="envoyerParEmail()" (change)="envoyerParEmail.set($any($event.target).checked)" />
+              Envoyer la candidature par e-mail à l'entreprise
+            </label>
+            @if (envoyerParEmail() && entrepriseChoisie()) {
+              @if (destinataire(); as d) {
+                <span class="field-hint">Envoyée à {{ d }}, avec le CV et la lettre choisis en pièces jointes. L'entreprise vous répondra directement.</span>
+              } @else {
+                <span class="field-error">Cette entreprise n'a pas d'adresse e-mail de contact : rien ne sera envoyé. Ajoutez-la dans Entreprises.</span>
+              }
+            }
+          </div>
+        }
 
         <div class="form-actions">
           @if (candidature()) {

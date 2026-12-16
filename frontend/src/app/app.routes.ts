@@ -72,6 +72,11 @@ export const routes: Routes = [
             title: 'Calendrier — JobTrack',
             loadComponent: () => import('./pages/calendrier/calendrier').then((m) => m.Calendrier),
           },
+          {
+            path: 'parametres',
+            title: 'Paramètres — JobTrack',
+            loadComponent: () => import('./pages/parametres/parametres').then((m) => m.Parametres),
+          },
         ],
       },
       {

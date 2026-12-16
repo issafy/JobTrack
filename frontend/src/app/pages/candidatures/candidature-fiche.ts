@@ -1,9 +1,11 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ModeEntretien, Statut, TypeCandidature } from '../../core/models';
 import { aujourdhuiIso, LIBELLES_MODE, LIBELLES_STATUT, LIBELLES_TYPE, TRANSITIONS } from '../../core/regles';
+import { AuthService } from '../../core/services/auth.service';
 import { CandidatureService } from '../../core/services/candidature.service';
 import { DocumentService } from '../../core/services/document.service';
 import { EntrepriseService } from '../../core/services/entreprise.service';
@@ -29,6 +31,7 @@ export class CandidatureFiche {
   private readonly entrepriseService = inject(EntrepriseService);
   private readonly documentService = inject(DocumentService);
   private readonly entretienService = inject(EntretienService);
+  private readonly auth = inject(AuthService);
 
   /** Paramètre de route :id (absent pour /candidatures/nouvelle). */
   readonly id = input<string>();
@@ -82,6 +85,13 @@ export class CandidatureFiche {
   });
 
   readonly message = signal<{ type: 'success' | 'error'; texte: string } | null>(null);
+
+  /** Case « Envoyer par e-mail » (création uniquement), pré-cochée selon la préférence de l'utilisateur. */
+  readonly envoyerParEmail = signal(false);
+  /** Entreprise choisie dans le formulaire, pour annoncer à qui l'e-mail partira. */
+  private readonly entrepriseChoisieId = signal(0);
+  readonly destinataire = computed(() => this.entrepriseService.parId(this.entrepriseChoisieId())?.contactEmail || null);
+  readonly entrepriseChoisie = computed(() => this.entrepriseChoisieId() > 0);
   readonly ajoutEntretienOuvert = signal(false);
 
   readonly form = this.fb.group({
@@ -104,6 +114,7 @@ export class CandidatureFiche {
   });
 
   constructor() {
+    this.form.controls.entrepriseId.valueChanges.pipe(takeUntilDestroyed()).subscribe((v) => this.entrepriseChoisieId.set(Number(v) || 0));
     // Remplit le formulaire quand on change de candidature (et seulement à ce moment-là)
     effect(() => {
       const id = this.id();
@@ -126,6 +137,7 @@ export class CandidatureFiche {
           });
         } else if (!id) {
           this.form.reset();
+          this.envoyerParEmail.set(this.auth.utilisateur()?.envoiAutomatique ?? false);
         }
       });
     });
@@ -150,7 +162,7 @@ export class CandidatureFiche {
         error: (e: Error) => this.message.set({ type: 'error', texte: e.message }),
       });
     } else {
-      this.candidatureService.creer(data).subscribe({
+      this.candidatureService.creer(data, this.envoyerParEmail()).subscribe({
         next: (nouvelle) => this.router.navigate(['/candidatures', nouvelle.id]),
         error: (e: Error) => this.message.set({ type: 'error', texte: e.message }),
       });

@@ -11,6 +11,7 @@ import com.jobtrack.models.Document;
 import com.jobtrack.models.HistoriqueStatut;
 import com.jobtrack.models.Statut;
 import com.jobtrack.models.TypeDocument;
+import com.jobtrack.models.Utilisateur;
 import com.jobtrack.repositories.CandidatureRepository;
 import com.jobtrack.repositories.DocumentRepository;
 import com.jobtrack.repositories.UtilisateurRepository;
@@ -33,6 +34,7 @@ public class CandidatureService {
     private final DocumentRepository documents;
     private final UtilisateurRepository utilisateurs;
     private final EntrepriseService entreprises;
+    private final EnvoiCandidatureService envoi;
 
     @Transactional(readOnly = true)
     public PageResponse<CandidatureResponse> lister(
@@ -56,13 +58,24 @@ public class CandidatureService {
 
     /** Règle : une nouvelle candidature a le statut ENVOYE (première ligne d'historique, ancienStatut = null). */
     @Transactional
+    /**
+     * Nouvelle candidature, au statut ENVOYE. Si l'envoi par e-mail est demandé (case du formulaire,
+     * sinon préférence envoiAutomatique), elle est envoyée à l'entreprise et le résultat est noté.
+     */
     public CandidatureDetailResponse creer(Long utilisateurId, CandidatureRequest demande) {
+        Utilisateur utilisateur = utilisateurs.getReferenceById(utilisateurId);
         Candidature c = new Candidature();
-        c.setUtilisateur(utilisateurs.getReferenceById(utilisateurId));
+        c.setUtilisateur(utilisateur);
         appliquer(utilisateurId, c, demande);
         c.setStatut(Statut.ENVOYE);
         ajouterHistorique(c, null, Statut.ENVOYE);
-        return CandidatureDetailResponse.de(candidatures.save(c));
+        candidatures.save(c);
+
+        boolean envoyer = demande.envoyerParEmail() != null ? demande.envoyerParEmail() : utilisateur.isEnvoiAutomatique();
+        if (envoyer) {
+            envoi.envoyer(c);
+        }
+        return CandidatureDetailResponse.de(c);
     }
 
     @Transactional

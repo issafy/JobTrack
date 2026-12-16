@@ -24,6 +24,7 @@ const NAV: NavItem[] = [
   { label: 'Entreprises', path: '/entreprises', icon: 'building', roles: ['ETUDIANT'] },
   { label: 'CV et lettres', path: '/documents', icon: 'file', roles: ['ETUDIANT'] },
   { label: 'Calendrier', path: '/calendrier', icon: 'calendar', roles: ['ETUDIANT'] },
+  { label: 'Paramètres', path: '/parametres', icon: 'settings', roles: ['ETUDIANT'] },
   { label: "Vue d'ensemble", path: '/admin', icon: 'chart', roles: ['SUPER_ADMIN'] },
   { label: 'Étudiants', path: '/admin/etudiants', icon: 'users', roles: ['SUPER_ADMIN'] },
 ];

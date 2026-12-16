@@ -19,13 +19,14 @@ class RolesDepuisBaseTest {
     @Autowired
     private RolesDepuisBase convertisseur;
 
-    private static Jwt jeton(String sub, String email) {
+    private static Jwt jeton(String sub, String email, boolean emailVerifie) {
         return Jwt.withTokenValue("t").header("alg", "none").subject(sub).claim("email", email)
+                .claim("email_verified", emailVerifie)
                 .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(60)).build();
     }
 
     private String role(String sub, String email) {
-        return convertisseur.convert(jeton(sub, email)).getAuthorities().stream()
+        return convertisseur.convert(jeton(sub, email, true)).getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority).findFirst().orElseThrow();
     }
 
@@ -38,5 +39,12 @@ class RolesDepuisBaseTest {
     @Test
     void nouveauCompteKeycloakDevientEtudiant() {
         assertThat(role("kc-nouveau-role", "nouveau-role@test.local")).isEqualTo("ROLE_ETUDIANT");
+    }
+
+    @Test
+    void adresseNonVerifieeAucunRole() {
+        // Même le super admin n'a aucun droit tant que son adresse n'est pas vérifiée
+        assertThat(convertisseur.convert(jeton("1f0a9c2e-5b7d-4e3a-8c61-2d4f6a8b0c1e", "admin@jobtrack.local", false))
+                .getAuthorities()).isEmpty();
     }
 }
