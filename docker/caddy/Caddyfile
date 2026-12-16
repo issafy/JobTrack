@@ -18,6 +18,14 @@
 {$SITE_ADDRESS:http://localhost} {
 	encode zstd gzip
 
+	# HSTS : le navigateur n'utilisera plus que HTTPS pour ce domaine. Pas pour localhost, où il
+	# s'appliquerait à TOUS les ports locaux (ng serve sur 4200, autres projets…).
+	@hsts {
+		protocol https
+		not host localhost 127.0.0.1
+	}
+	header @hsts Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
 	@api path /api/* /swagger-ui* /v3/api-docs*
 	handle @api {
 		reverse_proxy https://{$BACKEND_UPSTREAM:backend:8443} {

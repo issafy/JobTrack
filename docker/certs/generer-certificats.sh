@@ -8,6 +8,10 @@
 #   ca.crt / ca.key            AC JobTrack de développement (ca.key ne quitte jamais la machine, n'est monté nulle part)
 #   backend.crt                certificat de l'API, signé par l'AC (SAN : backend, localhost, host.docker.internal, 127.0.0.1)
 #   backend.key                clé privée PEM PKCS#8, chiffrée AES-256 ; mot de passe : SSL_KEY_PASSWORD dans .env
+#   mysql.crt / mysql.key      certificat du serveur MySQL, signé par l'AC (SAN : mysql, localhost, 127.0.0.1) ;
+#                              clé non chiffrée (mysqld ne lit pas les clés chiffrées), copiée au démarrage du conteneur
+#   ca-truststore.p12          magasin de confiance Java contenant SEULEMENT ca.crt (pilote JDBC de l'API et de Keycloak) ;
+#                              mot de passe « changeit », sans valeur secrète : le fichier ne contient qu'un certificat public
 #
 # En production, remplacer ces fichiers par un certificat délivré par une vraie AC (mêmes noms, même format PEM).
 set -euo pipefail
@@ -63,7 +67,32 @@ EXT
   echo "Certificat de l'API créé : $SORTIE/backend.crt"
 fi
 
-chmod 600 "$SORTIE/ca.key" "$SORTIE/backend.key"
-chmod 644 "$SORTIE/ca.crt" "$SORTIE/backend.crt"
-openssl verify -CAfile "$SORTIE/ca.crt" "$SORTIE/backend.crt"
+# 3. Certificat du serveur MySQL (397 jours), clé EC P-256
+if [ ! -f "$SORTIE/mysql.crt" ] || [ "$FORCE" = "--force" ]; then
+  openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out "$SORTIE/mysql.key"
+  openssl req -new -key "$SORTIE/mysql.key" -subj "/O=JobTrack/CN=mysql" -out "$SORTIE/mysql.csr"
+  cat > "$SORTIE/mysql.ext" <<'EXT'
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature
+extendedKeyUsage=serverAuth
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid
+subjectAltName=DNS:mysql,DNS:localhost,IP:127.0.0.1
+EXT
+  openssl x509 -req -in "$SORTIE/mysql.csr" -CA "$SORTIE/ca.crt" -CAkey "$SORTIE/ca.key" -CAcreateserial \
+    -days 397 -sha256 -extfile "$SORTIE/mysql.ext" -out "$SORTIE/mysql.crt" 2>/dev/null
+  rm -f "$SORTIE/mysql.csr" "$SORTIE/mysql.ext"
+  echo "Certificat MySQL créé : $SORTIE/mysql.crt"
+fi
+
+# 4. Magasin de confiance Java (PKCS#12) avec l'AC seule, pour sslMode=VERIFY_IDENTITY du pilote MySQL
+if [ ! -f "$SORTIE/ca-truststore.p12" ] || [ "$SORTIE/ca.crt" -nt "$SORTIE/ca-truststore.p12" ]; then
+  openssl pkcs12 -export -nokeys -in "$SORTIE/ca.crt" -caname jobtrack-ca \
+    -jdktrust anyExtendedKeyUsage -passout pass:changeit -out "$SORTIE/ca-truststore.p12"
+  echo "Magasin de confiance créé : $SORTIE/ca-truststore.p12"
+fi
+
+chmod 600 "$SORTIE/ca.key" "$SORTIE/backend.key" "$SORTIE/mysql.key"
+chmod 644 "$SORTIE/ca.crt" "$SORTIE/backend.crt" "$SORTIE/mysql.crt" "$SORTIE/ca-truststore.p12"
+openssl verify -CAfile "$SORTIE/ca.crt" "$SORTIE/backend.crt" "$SORTIE/mysql.crt"
 openssl x509 -in "$SORTIE/backend.crt" -noout -enddate -ext subjectAltName | tr -s ' \n' ' '; echo

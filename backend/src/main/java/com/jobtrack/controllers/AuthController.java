@@ -33,14 +33,19 @@ import org.springframework.web.util.UriComponentsBuilder;
  *   <li>L'API redirige vers {frontend}/auth/callback#accessToken=…&refreshToken=…&idToken=…&expiresIn=…</li>
  * </ol>
  * En cas d'échec : redirection vers {frontend}/connexion?erreur=…
+ *
+ * GET /api/auth/mot-de-passe suit le même chemin avec kc_action=UPDATE_PASSWORD : définir (comptes GitHub,
+ * sans mot de passe) ou changer son mot de passe SUR Keycloak, puis retour sur la page Paramètres.
  */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    /** Cookie temporaire qui relie l'aller (login) et le retour (callback) : « state.codeVerifier ». */
+    /** Cookie temporaire qui relie l'aller (login) et le retour (callback) : « state.codeVerifier[.retour] ». */
     static final String COOKIE = "jobtrack_auth";
     private static final Duration DUREE_COOKIE = Duration.ofMinutes(10);
+    /** Marqueur de retour (3e partie du cookie) : revenir sur la page Paramètres après l'action mot de passe. */
+    private static final String RETOUR_MOT_DE_PASSE = "mdp";
 
     private final AuthKeycloakService keycloak;
     private final String frontendUrl;
@@ -64,6 +69,21 @@ public class AuthController {
         return versKeycloak(true, requete);
     }
 
+    /**
+     * Définir ou changer son mot de passe, sur la page Keycloak (action UPDATE_PASSWORD). Ouvert par une
+     * navigation complète depuis Paramètres ; Keycloak demande de se reconnecter si la session est ancienne.
+     */
+    @PreAuthorize("permitAll()")
+    @GetMapping("/mot-de-passe")
+    public ResponseEntity<Void> motDePasse(HttpServletRequest requete) {
+        String state = keycloak.aleatoire();
+        String codeVerifier = keycloak.aleatoire();
+        HttpHeaders entetes = new HttpHeaders();
+        entetes.add(HttpHeaders.SET_COOKIE,
+                cookie(requete, state + "." + codeVerifier + "." + RETOUR_MOT_DE_PASSE, DUREE_COOKIE));
+        return redirection(keycloak.urlPageKeycloak(false, "UPDATE_PASSWORD", state, codeVerifier), entetes);
+    }
+
     /** Retour de Keycloak : vérifie le state, échange le code, renvoie les jetons au frontend. */
     @PreAuthorize("permitAll()")
     @GetMapping("/callback")
@@ -71,6 +91,7 @@ public class AuthController {
             @RequestParam(name = "code", required = false) String code,
             @RequestParam(name = "state", required = false) String state,
             @RequestParam(name = "error", required = false) String erreur,
+            @RequestParam(name = "kc_action_status", required = false) String statutAction,
             @CookieValue(name = COOKIE, required = false) String cookie,
             HttpServletRequest requete) {
         HttpHeaders entetes = new HttpHeaders();
@@ -79,8 +100,8 @@ public class AuthController {
         if (erreur != null) {
             return redirection(versConnexion("Connexion annulée ou refusée par Keycloak."), entetes);
         }
-        String[] attendu = cookie == null ? new String[0] : cookie.split("\\.", 2);
-        if (code == null || state == null || attendu.length != 2 || !attendu[0].equals(state)) {
+        String[] attendu = cookie == null ? new String[0] : cookie.split("\\.", 3);
+        if (code == null || state == null || attendu.length < 2 || !attendu[0].equals(state)) {
             return redirection(versConnexion("Session de connexion expirée ou invalide. Veuillez réessayer."), entetes);
         }
         try {
@@ -89,6 +110,10 @@ public class AuthController {
                     + "&refreshToken=" + jetons.refreshToken()
                     + "&idToken=" + jetons.idToken()
                     + "&expiresIn=" + jetons.expiresIn();
+            if (attendu.length == 3 && RETOUR_MOT_DE_PASSE.equals(attendu[2])) {
+                // Le frontend revient sur Paramètres et affiche le résultat (success, cancelled ou error)
+                fragment += "&retour=parametres&motDePasse=" + statutValide(statutAction);
+            }
             // Fragment (#…) : jamais envoyé à un serveur, ni écrit dans les journaux HTTP.
             return redirection(frontendUrl + "/auth/callback#" + fragment, entetes);
         } catch (AuthentificationException e) {
@@ -116,6 +141,10 @@ public class AuthController {
         HttpHeaders entetes = new HttpHeaders();
         entetes.add(HttpHeaders.SET_COOKIE, cookie(requete, state + "." + codeVerifier, DUREE_COOKIE));
         return redirection(keycloak.urlPageKeycloak(inscription, state, codeVerifier), entetes);
+    }
+
+    private static String statutValide(String statut) {
+        return "success".equals(statut) || "cancelled".equals(statut) ? statut : "error";
     }
 
     private String versConnexion(String message) {

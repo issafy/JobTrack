@@ -14,6 +14,9 @@
 
   /* Texte */
   --jt-ink: #17191f;
+  /* Texte posé sur un fond « encre » (bouton foncé, jour courant) et survol de ce fond */
+  --jt-on-ink: #ffffff;
+  --jt-ink-hover: #000000;
   --jt-muted: #5a5f6b;
   --jt-muted-2: #4a4f5a;
   --jt-faint: #9ca1ad;
@@ -49,6 +52,63 @@
   --jt-font-display: 'Space Grotesk', 'Inter', sans-serif;
   --jt-radius: 12px;
   --jt-radius-sm: 8px;
+
+  /* Contrôles natifs (listes, dates, barres de défilement) aux couleurs du thème */
+  color-scheme: light;
+}
+
+/* --------------------------------------------------------------------------
+   Thème sombre : mêmes variables, autres valeurs. Appliqué si l'utilisateur a choisi « Sombre »
+   (html[data-theme='dark'], voir ThemeService) ou, en mode « Système », si le système est en sombre.
+   Les textes d'état gardent un contraste d'au moins 4,5:1 sur leur fond.
+   -------------------------------------------------------------------------- */
+@mixin theme-sombre {
+  --jt-bg: #111318;
+  --jt-surface: #1a1d24;
+  --jt-surface-alt: #20242c;
+  --jt-sidebar: #0b0c10;
+  --jt-sidebar-hover: #22252e;
+
+  --jt-ink: #e8e9ec;
+  --jt-on-ink: #111318;
+  --jt-ink-hover: #ffffff;
+  --jt-muted: #a4a9b4;
+  --jt-muted-2: #b6bac3;
+  --jt-faint: #6d727e;
+
+  --jt-border: #2d313b;
+  --jt-border-soft: #252830;
+  --jt-input-border: #3b404c;
+
+  --jt-accent: #4c6ef0;
+  --jt-accent-hover: #6d8cf5;
+  --jt-accent-soft: #1e2948;
+  --jt-accent-light: #8fa6f5;
+
+  --jt-envoye-bg: #1e2948;
+  --jt-envoye-fg: #aabdfa;
+  --jt-entretien-bg: #392a12;
+  --jt-entretien-fg: #f1c27c;
+  --jt-accepte-bg: #15321f;
+  --jt-accepte-fg: #82d4a8;
+  --jt-refuse-bg: #3b1b18;
+  --jt-refuse-fg: #f3a69e;
+
+  --jt-chart-envoye: #6d8cf5;
+  --jt-chart-entretien: #e8a33d;
+  --jt-chart-accepte: #3fa673;
+  --jt-chart-refuse: #5d6270;
+
+  color-scheme: dark;
+}
+
+:root[data-theme='dark'] {
+  @include theme-sombre;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include theme-sombre;
+  }
 }
 
 *,
@@ -426,11 +486,15 @@ textarea {
 
   &.alert-error {
     background: var(--jt-refuse-bg);
-    color: #7a1d14;
+    color: var(--jt-refuse-fg);
   }
   &.alert-success {
     background: var(--jt-accepte-bg);
     color: var(--jt-accepte-fg);
+  }
+  &.alert-info {
+    background: var(--jt-envoye-bg);
+    color: var(--jt-envoye-fg);
   }
 
   .alert-close {

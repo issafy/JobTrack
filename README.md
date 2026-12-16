@@ -15,19 +15,19 @@ Prérequis : Docker (Java 17+ et Node 22.22+/24 seulement pour développer hors 
 
 ```bash
 cp .env.example .env                  # puis y mettre les identifiants SMTP Mailtrap
-docker/certs/generer-certificats.sh   # AC de dev + certificat et clé PEM de l'API (remplit SSL_KEY_PASSWORD)
+docker/certs/generer-certificats.sh   # AC de dev + certificats de l'API et de MySQL (remplit SSL_KEY_PASSWORD)
 docker compose up -d --build
 ```
 
-Tout passe par **http://localhost** (proxy Caddy) :
+Tout passe par **https://localhost** (proxy Caddy, HTTPS obligatoire : `http://` est redirigé vers `https://`). Au premier accès, le navigateur avertit que le certificat est inconnu : voir « HTTPS imposé » plus bas pour l'importer une fois.
 
 | Adresse | Service |
 |---|---|
-| http://localhost/ | Frontend Angular |
-| http://localhost/api/… — Swagger : http://localhost/swagger-ui.html | API Spring Boot |
-| http://localhost/keycloak/ — console : http://localhost/keycloak/admin | Keycloak |
+| https://localhost/ | Frontend Angular |
+| https://localhost/api/… — Swagger : https://localhost/swagger-ui.html | API Spring Boot |
+| https://localhost/keycloak/ — console : https://localhost/keycloak/admin | Keycloak |
 | https://localhost:8443/api/… (`curl --cacert docker/certs/dev/ca.crt …`) | API en direct, en HTTPS |
-| localhost:3306 (`MYSQL_PORT` dans `.env` si le port est pris) | MySQL, pour l'IDE |
+| localhost:3306 (`MYSQL_PORT` dans `.env` si le port est pris) | MySQL, pour l'IDE (TLS obligatoire) |
 
 Le premier démarrage prend 1 à 2 minutes (construction des images, puis Keycloak). Le royaume est importé depuis `keycloak/realm-jobtrack.json`, **uniquement s'il n'existe pas encore**. Après une modification de ce fichier, il faut repartir d'une base vide : `docker compose down -v && docker compose up -d` (efface aussi les comptes créés). Après une modification du code : `docker compose up -d --build backend` (ou `frontend`).
 
@@ -36,7 +36,7 @@ Le premier démarrage prend 1 à 2 minutes (construction des images, puis Keyclo
 | Étudiant de démo (12 candidatures) | `demo@jobtrack.local` / `demo` |
 | Autres étudiants | `binta.sow@jobtrack.local`, `ousmane.ba@jobtrack.local` / `demo` |
 | Super admin (API `/api/admin/**` uniquement) | `admin@jobtrack.local` / `admin` |
-| Console Keycloak — http://localhost/keycloak/admin | `admin` / `admin` |
+| Console Keycloak — https://localhost/keycloak/admin | `admin` / `admin` |
 
 **Base de données et données de démo**
 - Le schéma est **recréé à chaque démarrage** de l'API (`spring.jpa.hibernate.ddl-auto=create-drop`) : toutes les données saisies sont perdues à l'arrêt.
@@ -47,7 +47,7 @@ Le premier démarrage prend 1 à 2 minutes (construction des images, puis Keyclo
 **Tester l'API avec Postman / curl** : récupérer un jeton puis l'envoyer en `Authorization: Bearer …` (ou via le bouton *Authorize* de Swagger).
 
 ```bash
-curl -s http://localhost/keycloak/realms/jobtrack/protocol/openid-connect/token \
+curl -s --cacert docker/certs/dev/caddy-root.crt https://localhost/keycloak/realms/jobtrack/protocol/openid-connect/token \
   -d grant_type=password -d client_id=jobtrack-frontend \
   -d username=demo@jobtrack.local -d password=demo
 ```
@@ -123,11 +123,26 @@ cd frontend && npm run start:docker
 ```
 (Mettre ces variables dans `.env` pour ne pas les répéter.) Keycloak n'est joignable que par le proxy : il doit donc tourner, même en développement.
 
-**Passer le site en HTTPS (navigateur → Caddy).** Changer deux lignes de `.env`, puis `docker compose up -d` :
-- en local : `SITE_ADDRESS=https://localhost` et `PUBLIC_URL=https://localhost`. Caddy signe le certificat avec sa propre autorité ; pour éviter l'avertissement du navigateur, importer une fois `docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt .` dans le navigateur ou le système (ou accepter l'avertissement) ;
-- sur un vrai domaine : `SITE_ADDRESS=jobtrack.example.com` et `PUBLIC_URL=https://jobtrack.example.com` ; Caddy obtient et renouvelle seul un certificat Let's Encrypt (DNS du domaine vers la machine, ports 80 et 443 ouverts).
+**HTTPS imposé partout.** Aucune connexion de la pile ne passe en clair, sauf l'API → Keycloak sur le réseau Docker interne (téléchargement des clés publiques de signature).
 
-Keycloak doit connaître la nouvelle adresse : sur une base neuve (`docker compose down -v`), le royaume l'importe depuis `APP_URL` ; sinon, ajouter `https://…/*` aux *Valid redirect URIs*, *Post logout redirect URIs* et *Web origins* des clients `jobtrack-frontend` et `jobtrack-backend` dans la console. Testé : le proxy sert bien `/`, `/api` et `/keycloak` en HTTPS avec le certificat local. Avant une vraie mise en ligne, il restera à passer Keycloak en mode production (`start` au lieu de `start-dev`), à changer les mots de passe par défaut et à fermer la console d'administration au public.
+| Liaison | Protection |
+|---|---|
+| Navigateur → Caddy | HTTPS seulement (`SITE_ADDRESS` en `https://`) ; tout le HTTP reçoit une redirection 308 vers HTTPS. HSTS envoyé sur un vrai domaine, pas sur `localhost` (il s'imposerait à tous les ports locaux, `ng serve` compris). |
+| Caddy → API | HTTPS, certificat vérifié avec l'AC JobTrack et le nom `backend` (`tls_trust_pool`, `tls_server_name`). |
+| API et Keycloak → MySQL | MySQL refuse le clair (`require_secure_transport=ON`, TLS 1.3) ; les pilotes JDBC vérifient le certificat (`sslMode=VERIFY_IDENTITY` : signé par l'AC JobTrack **et** au nom `mysql`), avec `ca-truststore.p12` (l'AC seule). |
+
+*Certificat du navigateur.* En local, Caddy signe `localhost` avec sa propre autorité. Pour ne plus avoir d'avertissement, l'importer une fois dans le navigateur (Chrome : *Paramètres → Confidentialité et sécurité → Sécurité → Gérer les certificats → Autorités*) ou dans le système :
+```bash
+docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt docker/certs/dev/caddy-root.crt
+sudo cp docker/certs/dev/caddy-root.crt /usr/local/share/ca-certificates/caddy-jobtrack.crt && sudo update-ca-certificates   # Debian / Ubuntu
+```
+Sur un vrai domaine : `SITE_ADDRESS=jobtrack.example.com` et `PUBLIC_URL=https://jobtrack.example.com` ; Caddy obtient et renouvelle seul un certificat Let's Encrypt (DNS du domaine vers la machine, ports 80 et 443 ouverts).
+
+*Changer d'adresse.* Keycloak doit la connaître : sur une base neuve (`docker compose down -v`), le royaume l'importe depuis `APP_URL` ; sinon, la mettre dans *Valid redirect URIs*, *Post logout redirect URIs* et *Web origins* des clients `jobtrack-frontend` et `jobtrack-backend` (console Keycloak). Même chose pour l'*Authorization callback URL* de l'application OAuth GitHub.
+
+*Vérifié* : `http://` → 308 vers `https://` (site, `/api`, `/keycloak`) ; parcours complet dans le navigateur (connexion, API, déconnexion) sans contenu mixte ; MySQL refuse une connexion en clair (erreur 3159), une fausse AC au même nom et une connexion par adresse IP (hors du certificat) ; les 13 connexions de l'API et de Keycloak sont en TLS 1.3.
+
+*Base MySQL depuis l'IDE* : TLS est exigé ; pour vérifier le serveur, donner `docker/certs/dev/ca.crt` comme AC (DataGrip/IntelliJ : onglet *SSH/SSL → Use SSL*, *CA file*). Avant une vraie mise en ligne, il restera à passer Keycloak en mode production (`start` au lieu de `start-dev`), à changer les mots de passe par défaut et à fermer la console d'administration au public.
 
 ## Connexion et inscription
 
@@ -138,6 +153,7 @@ L'API redirige vers les pages Keycloak, aux couleurs de JobTrack (thème `keyclo
 | `GET /api/auth/login` | Redirige vers la page de connexion |
 | `GET /api/auth/register` | Redirige vers la page d'inscription |
 | `GET /api/auth/callback` | Retour de Keycloak (appelé par Keycloak, pas par le frontend) |
+| `GET /api/auth/mot-de-passe` | Redirige vers la page Keycloak « nouveau mot de passe » (`kc_action=UPDATE_PASSWORD`), puis revient sur Paramètres |
 | `POST /api/auth/refresh` | Corps `{ "refreshToken": "…" }` → nouveaux jetons |
 | `GET /api/auth/logout?idToken=…` | Ferme la session Keycloak et revient sur la page d'accueil (`PUBLIC_URL`) |
 
@@ -177,17 +193,23 @@ Mise en œuvre (`keycloak/realm-jobtrack.json` et thème) : prénom et nom sont 
 - Comptes (envoyés par Keycloak) : thème `keycloak/themes/jobtrack/email`. `html/template.ftl` donne la mise en page JobTrack à tous les e-mails Keycloak ; vérification d'adresse, mot de passe oublié, actions demandées par l'administrateur et changement d'adresse ont leurs propres textes (`html/`, `text/`, `messages/messages_fr|en.properties`). En `start-dev`, une modification est prise en compte au prochain e-mail.
 
 **Connexion avec GitHub.** Keycloak propose « Se connecter avec GitHub » sur sa page de connexion (fournisseur d'identité `github` du royaume, désactivé par défaut).
-1. Sur GitHub : *Settings → Developer settings → OAuth Apps → New OAuth App*. *Homepage URL* : `http://localhost` ; *Authorization callback URL* : `http://localhost/keycloak/realms/jobtrack/broker/github/endpoint` (avec `PUBLIC_URL` à la place de `http://localhost` si l'adresse publique change).
+1. Sur GitHub : *Settings → Developer settings → OAuth Apps → New OAuth App*. *Homepage URL* : `https://localhost` ; *Authorization callback URL* : `https://localhost/keycloak/realms/jobtrack/broker/github/endpoint` (avec `PUBLIC_URL` à la place de `https://localhost` si l'adresse publique change).
 2. Dans `.env` : `GITHUB_ENABLED=true`, `GITHUB_CLIENT_ID=…`, `GITHUB_CLIENT_SECRET=…` (le secret généré sur la page de l'application).
 3. Appliquer : sur une base neuve, `docker compose up -d` suffit (le royaume lit ces variables à l'import) ; sur une base existante, renseigner Client ID / Client Secret et activer *Identity providers → github* dans la console Keycloak (ou `docker compose down -v`, qui efface les comptes créés).
 
+**Mot de passe (tous les comptes, y compris GitHub).** Page *Paramètres → Mot de passe → Définir ou changer* : navigation vers `GET /api/auth/mot-de-passe`, qui envoie sur Keycloak avec `kc_action=UPDATE_PASSWORD` (« action initiée par l'application »). Keycloak redemande la connexion si la session date de plus de 5 minutes, affiche sa page (thème JobTrack), enregistre le mot de passe et revient par le callback habituel ; l'API transmet le résultat (`kc_action_status` : `success`, `cancelled`, sinon `error`) et le frontend l'affiche sur Paramètres. Comme à la connexion, le mot de passe n'est jamais vu par Angular ni par l'API. Un compte créé avec GitHub n'a pas de mot de passe : il en **définit** un ici et peut ensuite se connecter aussi par e-mail.
+
 Premier passage par GitHub : Keycloak lit l'adresse e-mail principale **vérifiée par GitHub** (portée `user:email`) et la considère comme vérifiée (*Trust email*) : pas de lien de vérification. Il demande ensuite de compléter le profil (prénom et nom, pré-remplis depuis GitHub), comme après une inscription. Si un compte JobTrack existe déjà avec la même adresse, Keycloak propose de les lier après confirmation (mot de passe du compte existant ou lien par e-mail). L'API reste inchangée : un compte GitHub devient un `ETUDIANT` comme les autres.
+
+## Thème clair / sombre
+
+Par défaut, l'application suit le thème du système ; *Paramètres → Apparence* permet de forcer « Clair » ou « Sombre » (gardé dans le `localStorage` du navigateur, clé `jobtrack.theme`). Toutes les couleurs sont des variables CSS (`frontend/src/styles.scss`) ; le thème sombre leur donne d'autres valeurs (`html[data-theme='dark']`, ou `prefers-color-scheme: dark` en mode Système). Le choix est appliqué avant le premier affichage par un petit script de `index.html` (pas de flash clair). Les pages Keycloak, servies sur la même origine, lisent le même choix (`keycloak/themes/jobtrack/login/template.ftl`, classe `jt-sombre` + thème sombre PatternFly).
 
 ## Architecture
 
 ```
                          ┌─ /            ──▶ frontend (Angular, statique)
-Navigateur ──▶ Caddy :80 ┼─ /keycloak/*  ──▶ Keycloak ── émet un JWT (connexion / inscription)
+Navigateur ──▶ Caddy :443┼─ /keycloak/*  ──▶ Keycloak ── émet un JWT (connexion / inscription)
    (localhost)           └─ /api/*       ──▶ Spring Boot ──▶ MySQL
                                              vérifie le JWT (émetteur public, clés lues sur http://keycloak:8080)
 ```

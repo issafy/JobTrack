@@ -42,11 +42,11 @@
 .btn-dark {
   border-color: transparent;
   background: var(--jt-ink);
-  color: #fff;
+  color: var(--jt-on-ink);
   font-size: 15px;
   &:hover {
-    background: #000;
-    color: #fff;
+    background: var(--jt-ink-hover);
+    color: var(--jt-on-ink);
   }
 }
 

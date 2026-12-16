@@ -86,7 +86,7 @@
     background: var(--jt-surface-alt);
   }
   &.selected {
-    background: #eef2fd;
+    background: var(--jt-accent-soft);
   }
   &.out .num {
     color: var(--jt-faint);
@@ -111,7 +111,7 @@
 
   &.today {
     background: var(--jt-ink);
-    color: #fff;
+    color: var(--jt-on-ink);
   }
 }
 
@@ -131,9 +131,10 @@
   color: #fff;
 }
 
-.mode-sur_place {
+/* Classe calculée : 'mode-' + mode en minuscules (VISIO, PRESENTIEL, TELEPHONE) */
+.mode-presentiel {
   background: var(--jt-chart-entretien);
-  color: var(--jt-ink);
+  color: #17191f; /* texte foncé sur orange, dans les deux thèmes */
 }
 
 .mode-telephone {

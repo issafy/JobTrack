@@ -30,8 +30,19 @@
 <head>
     <meta charset="utf-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-    <meta name="color-scheme" content="light${darkMode?then(' dark', '')}">
+    <meta name="color-scheme" content="light dark">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <#-- JobTrack : même thème que l'application. Le choix (Paramètres → Apparence) est dans le localStorage
+         de la même origine (Keycloak est servi sous /keycloak) ; sinon, thème du système. Appliqué avant
+         l'affichage ; pf-v5-theme-dark passe aussi les composants PatternFly de Keycloak en sombre. -->
+    <script>
+      (function () {
+        var choix = null;
+        try { choix = localStorage.getItem('jobtrack.theme'); } catch (e) {}
+        var sombre = choix === 'sombre' || (choix !== 'clair' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (sombre) document.documentElement.classList.add('jt-sombre', 'pf-v5-theme-dark');
+      })();
+    </script>
 
     <#if properties.meta?has_content>
         <#list properties.meta?split(' ') as meta>

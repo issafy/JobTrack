@@ -61,7 +61,20 @@ public class AuthKeycloakService {
 
     /** Page de connexion Keycloak, ou page d'inscription si inscription = true. */
     public String urlPageKeycloak(boolean inscription, String state, String codeVerifier) {
-        return UriComponentsBuilder.fromUriString(urlRealm + (inscription ? "/registrations" : "/auth"))
+        return urlPageKeycloak(inscription, null, state, codeVerifier);
+    }
+
+    /**
+     * Page Keycloak ; avec action (ex. UPDATE_PASSWORD), une « action initiée par l'application » :
+     * Keycloak authentifie si besoin, affiche SA page (le mot de passe n'est jamais vu par l'API ni par
+     * Angular), puis revient sur le callback habituel avec kc_action_status=success|cancelled|error.
+     */
+    public String urlPageKeycloak(boolean inscription, String action, String state, String codeVerifier) {
+        UriComponentsBuilder url = UriComponentsBuilder.fromUriString(urlRealm + (inscription ? "/registrations" : "/auth"));
+        if (action != null) {
+            url.queryParam("kc_action", action);
+        }
+        return url
                 .queryParam("client_id", clientId)
                 .queryParam("response_type", "code")
                 .queryParam("scope", "openid profile email")

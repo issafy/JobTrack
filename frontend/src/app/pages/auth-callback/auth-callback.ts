@@ -6,6 +6,7 @@ import { Logo } from '../../shared/logo';
 /**
  * Retour de Keycloak : l'API redirige ici avec les jetons dans le fragment
  * (/auth/callback#accessToken=…&refreshToken=…&idToken=…&expiresIn=…).
+ * Après « Définir / changer mon mot de passe » : …&retour=parametres&motDePasse=success|cancelled|error.
  */
 @Component({
   selector: 'app-auth-callback',
@@ -39,7 +40,15 @@ export class AuthCallback implements OnInit {
 
     try {
       this.auth.terminerConnexion(fragment).subscribe({
-        next: () => this.router.navigateByUrl(this.auth.accueil(), { replaceUrl: true }),
+        next: () => {
+          const p = new URLSearchParams(fragment);
+          // Seule destination de retour acceptée : la page Paramètres (pas d'URL libre dans le fragment)
+          if (p.get('retour') === 'parametres') {
+            this.router.navigate(['/parametres'], { queryParams: { motDePasse: p.get('motDePasse') }, replaceUrl: true });
+          } else {
+            this.router.navigateByUrl(this.auth.accueil(), { replaceUrl: true });
+          }
+        },
         error: () => this.echec('Connexion impossible : session refusée ou serveur indisponible. Veuillez réessayer.'),
       });
     } catch (e) {

@@ -1,15 +1,15 @@
-# JobTrack au complet : `docker compose up -d --build`, puis http://localhost
+# JobTrack au complet : `docker compose up -d --build`, puis https://localhost (http:// redirige vers https://)
 #
 #   proxy     Caddy, seul point d'entrée (ports 80/443) : /  /api  /keycloak
 #   frontend  build Angular servi en statique
 #   backend   API Spring Boot
-#   keycloak  IAM (console : http://localhost/keycloak/admin — admin / admin)
-#   mysql     base de l'API et de Keycloak (exposée sur localhost:3306 pour l'IDE)
+#   keycloak  IAM (console : https://localhost/keycloak/admin)
+#   mysql     base de l'API et de Keycloak, en TLS obligatoire (exposée sur localhost:3306 pour l'IDE)
 #
 # Réglages dans .env (modèle : .env.example) : identifiants SMTP, adresse publique, HTTPS…
 # Pour développer une partie hors Docker, voir README (section « Docker Compose »).
 
-x-adresse-publique: &adresse-publique ${PUBLIC_URL:-http://localhost}
+x-adresse-publique: &adresse-publique ${PUBLIC_URL:-https://localhost}
 
 services:
   proxy:
@@ -19,7 +19,8 @@ services:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
     environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:-http://localhost}
+      # Adresse en https:// : Caddy sert le site en HTTPS et redirige tout le HTTP (port 80) vers HTTPS
+      SITE_ADDRESS: ${SITE_ADDRESS:-https://localhost}
       BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-backend:8443}
       FRONTEND_UPSTREAM: ${FRONTEND_UPSTREAM:-frontend:80}
       KEYCLOAK_UPSTREAM: ${KEYCLOAK_UPSTREAM:-keycloak:8080}
@@ -51,11 +52,14 @@ services:
       SSL_KEY_FILE: /run/certs/backend.key
       SSL_KEY_PASSWORD: ${SSL_KEY_PASSWORD:?lancer docker/certs/generer-certificats.sh}
       DB_HOST: mysql
+      # Magasin de confiance (AC JobTrack seule) pour la connexion TLS vérifiée à MySQL
+      DB_TRUSTSTORE: file:/run/certs/ca-truststore.p12
       DB_PORT: 3306
       PUBLIC_URL: *adresse-publique
       # L'API joint Keycloak par le réseau Docker, sans passer par le proxy
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080/keycloak
-      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-jobtrack-backend-secret-dev}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?à définir dans .env}
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?à définir dans .env}
       SEED: ${SEED:-true}
       MAIL_HOST: ${MAIL_HOST:-sandbox.smtp.mailtrap.io}
       MAIL_PORT: ${MAIL_PORT:-2525}
@@ -70,6 +74,7 @@ services:
       - uploads:/data/uploads
       - ./docker/certs/dev/backend.crt:/run/certs/backend.crt:ro
       - ./docker/certs/dev/backend.key:/run/certs/backend.key:ro
+      - ./docker/certs/dev/ca-truststore.p12:/run/certs/ca-truststore.p12:ro
     depends_on:
       mysql:
         condition: service_healthy
@@ -84,15 +89,18 @@ services:
     command: start-dev --import-realm
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER:-admin}
-      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?à définir dans .env}
       KC_DB: mysql
-      KC_DB_URL: jdbc:mysql://mysql:3306/keycloak
+      # TLS vérifié vers MySQL : certificat signé par l'AC JobTrack ET au nom de « mysql », sinon connexion refusée
+      KC_DB_URL: jdbc:mysql://mysql:3306/keycloak?sslMode=VERIFY_IDENTITY&trustCertificateKeyStoreUrl=file:/certs/ca-truststore.p12&trustCertificateKeyStoreType=PKCS12&trustCertificateKeyStorePassword=changeit
       KC_DB_USERNAME: jobtrack
-      KC_DB_PASSWORD: jobtrack
+      KC_DB_PASSWORD: ${MYSQL_PASSWORD:?à définir dans .env}
+      # Secret du client jobtrack-backend, lu par realm-jobtrack.json
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?à définir dans .env}
       # Servi sous /keycloak derrière le proxy ; liens (e-mails, émetteur des jetons) construits sur l'adresse publique
       KC_HTTP_RELATIVE_PATH: /keycloak
       KC_HTTP_ENABLED: "true"
-      KC_HOSTNAME: ${PUBLIC_URL:-http://localhost}/keycloak
+      KC_HOSTNAME: ${PUBLIC_URL:-https://localhost}/keycloak
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
@@ -112,6 +120,7 @@ services:
       - ./keycloak/realm-jobtrack.json:/opt/keycloak/data/import/realm-jobtrack.json:ro
       # Thème de connexion JobTrack (en start-dev, les modifications sont visibles sans redémarrer)
       - ./keycloak/themes/jobtrack:/opt/keycloak/themes/jobtrack:ro
+      - ./docker/certs/dev/ca-truststore.p12:/certs/ca-truststore.p12:ro
     healthcheck:
       # Pas de curl dans l'image : requête HTTP à la main sur le port de gestion (9000)
       test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /keycloak/health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
@@ -130,16 +139,33 @@ services:
     environment:
       MYSQL_DATABASE: jobtrack
       MYSQL_USER: jobtrack
-      MYSQL_PASSWORD: jobtrack
-      MYSQL_ROOT_PASSWORD: root
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?à définir dans .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?à définir dans .env}
+    # TLS obligatoire : certificat signé par l'AC JobTrack, connexions en clair refusées.
+    # La clé est copiée au démarrage dans /run, au propriétaire mysql (le fichier de la machine reste en 600).
+    entrypoint:
+      - sh
+      - -c
+      - mkdir -p /run/mysql-tls && cp /certs/ca.crt /certs/mysql.crt /run/mysql-tls/ && install -m 600 -o mysql -g mysql /certs/mysql.key /run/mysql-tls/mysql.key && exec docker-entrypoint.sh "$$@"
+      - --
+    command:
+      - mysqld
+      - --ssl-ca=/run/mysql-tls/ca.crt
+      - --ssl-cert=/run/mysql-tls/mysql.crt
+      - --ssl-key=/run/mysql-tls/mysql.key
+      - --require-secure-transport=ON
+      - --tls-version=TLSv1.3
     ports:
       # Pour l'IDE / l'API lancée hors Docker. Si 3306 est pris : MYSQL_PORT=3307 dans .env
       - "${MYSQL_PORT:-3306}:3306"
     volumes:
       - mysql-data:/var/lib/mysql
       - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
+      - ./docker/certs/dev/ca.crt:/certs/ca.crt:ro
+      - ./docker/certs/dev/mysql.crt:/certs/mysql.crt:ro
+      - ./docker/certs/dev/mysql.key:/certs/mysql.key:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-proot"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
       interval: 5s
       retries: 20
     restart: unless-stopped

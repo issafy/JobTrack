@@ -11,6 +11,7 @@
 <#import "user-profile-commons.ftl" as userProfileCommons>
 <#import "register-commons.ftl" as registerCommons>
 <#import "password-validation.ftl" as validator>
+<#import "social-providers.ftl" as identityProviders>
 <@layout.registrationLayout displayMessage=messagesPerField.exists('global') displayRequiredFields=true; section>
 <!-- template: register.ftl -->
 
@@ -72,5 +73,10 @@
 
         <@validator.templates/>
         <@validator.script field="password"/>
+    <#-- JobTrack : « Continuer avec GitHub » aussi à l'inscription ; le premier passage crée le compte -->
+    <#elseif section = "socialProviders">
+        <#if social?? && social.providers?? && social.providers?has_content>
+            <@identityProviders.show social=social/>
+        </#if>
     </#if>
 </@layout.registrationLayout>

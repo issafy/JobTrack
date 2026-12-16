@@ -29,6 +29,28 @@
   --pf-v5-global--BorderRadius--sm: var(--jt-radius-sm);
 }
 
+/* ---- Thème sombre (classe posée par template.ftl, mêmes valeurs que frontend/src/styles.scss) ---- */
+html.jt-sombre {
+  color-scheme: dark;
+  --jt-bg: #111318;
+  --jt-surface: #1a1d24;
+  --jt-sidebar: #0b0c10;
+  --jt-ink: #e8e9ec;
+  --jt-muted: #a4a9b4;
+  --jt-border: #2d313b;
+  --jt-input-border: #3b404c;
+  --jt-accent: #4c6ef0;
+  --jt-accent-hover: #6d8cf5;
+  --jt-accent-soft: #1e2948;
+  --jt-danger: #f3a69e;
+  --pf-v5-global--BackgroundColor--100: var(--jt-surface);
+  --pf-v5-global--Color--100: var(--jt-ink);
+  --pf-v5-global--Color--200: var(--jt-muted);
+}
+html.jt-sombre body.jt-body .pf-v5-c-form-control { --pf-v5-c-form-control--BackgroundColor: var(--jt-bg); }
+/* Logos des fournisseurs (GitHub : noir) lisibles sur fond sombre */
+html.jt-sombre body.jt-body #kc-social-providers img { filter: invert(1); }
+
 /* ---- Mise en page : présentation à gauche, formulaire à droite ---- */
 html.login-pf { background: var(--jt-bg); }
 body.jt-body {
