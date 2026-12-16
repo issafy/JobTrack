@@ -128,6 +128,7 @@
     }
   ],
   "loginTheme": "jobtrack",
+  "emailTheme": "jobtrack",
   "verifyEmail": true,
   "smtpServer": {
     "host": "${MAIL_HOST:sandbox.smtp.mailtrap.io}",
@@ -280,5 +281,24 @@
         }
       }
     ]
-  }
+  },
+  "identityProviders": [
+    {
+      "alias": "github",
+      "displayName": "GitHub",
+      "providerId": "github",
+      "enabled": "${GITHUB_ENABLED:false}",
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "config": {
+        "clientId": "${GITHUB_CLIENT_ID:}",
+        "clientSecret": "${GITHUB_CLIENT_SECRET:}",
+        "defaultScope": "read:user user:email",
+        "syncMode": "IMPORT",
+        "guiOrder": "1"
+      }
+    }
+  ]
 }

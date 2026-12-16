@@ -1,0 +1,17 @@
+[(${bonjour})]
+
+Je me permets de revenir vers vous au sujet de ma candidature pour [(${typePoste})] au poste de « [(${poste})] » au sein de [(${entreprise})], envoyée le [(${dateEnvoi})].
+
+Ce poste m'intéresse toujours vivement et je souhaiterais savoir où en est l'étude de ma candidature.[# th:if="${!pieces.isEmpty()}"] Pour plus de commodité, je vous joins à nouveau les documents envoyés.
+
+[(${pieces.size() > 1} ? 'Pièces jointes :' : 'Pièce jointe :')]
+[# th:each="piece : ${pieces}"]- [(${piece})]
+[/][/]
+Je reste à votre disposition pour tout complément d'information ou pour un entretien. Vous pouvez me répondre directement à cet e-mail.
+
+Cordialement,
+[(${nomEtudiant})][# th:if="${emailEtudiant}"]
+[(${emailEtudiant})][/]
+
+--
+Relance de la candidature du [(${dateEnvoi})], envoyée via JobTrack.

@@ -1,0 +1,15 @@
+[(${bonjour})]
+
+Je vous adresse ma candidature pour [(${typePoste})] au poste de « [(${poste})] » au sein de [(${entreprise})].
+[# th:if="${!pieces.isEmpty()}"]
+[(${pieces.size() > 1} ? 'Pièces jointes :' : 'Pièce jointe :')]
+[# th:each="piece : ${pieces}"]- [(${piece})]
+[/][/]
+Je reste à votre disposition pour un entretien. Vous pouvez me répondre directement à cet e-mail.
+
+Cordialement,
+[(${nomEtudiant})][# th:if="${emailEtudiant}"]
+[(${emailEtudiant})][/]
+
+--
+Candidature du [(${dateEnvoi})], envoyée via JobTrack.

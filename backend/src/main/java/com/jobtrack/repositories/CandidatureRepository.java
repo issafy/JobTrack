@@ -42,12 +42,21 @@ public interface CandidatureRepository extends JpaRepository<Candidature, Long> 
             Pageable pageable);
 
     /**
-     * Relances : candidatures « envoyées » dont la date d'envoi est antérieure ou égale à « limite »
-     * (limite = aujourd'hui moins 10 jours).
+     * Relances : candidatures « envoyées » sans nouvelle depuis 10 jours, comptés depuis la date d'envoi
+     * ou, si elle a déjà été relancée, depuis la dernière relance (limite = aujourd'hui moins 10 jours).
      */
     @EntityGraph(attributePaths = {"entreprise", "cv", "lettre"})
-    List<Candidature> findByUtilisateurIdAndStatutAndDateEnvoiLessThanEqual(
-            Long utilisateurId, Statut statut, LocalDate limite);
+    @Query("""
+            select c from Candidature c
+            where c.utilisateur.id = :utilisateurId and c.statut = com.jobtrack.models.Statut.ENVOYE
+              and c.dateEnvoi <= :limite
+              and (c.derniereRelance is null or c.derniereRelance < :debutJourSuivantLimite)
+            order by c.dateEnvoi asc
+            """)
+    List<Candidature> aRelancer(
+            @Param("utilisateurId") Long utilisateurId,
+            @Param("limite") LocalDate limite,
+            @Param("debutJourSuivantLimite") java.time.LocalDateTime debutJourSuivantLimite);
 
     /** Règle : une entreprise liée à des candidatures ne peut pas être supprimée. */
     boolean existsByEntrepriseId(Long entrepriseId);

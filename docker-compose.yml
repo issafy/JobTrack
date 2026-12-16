@@ -104,6 +104,10 @@ services:
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-candidatures@jobtrack.local}
       MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
+      # Connexion avec GitHub (fournisseur d'identité du royaume), désactivée sans application OAuth GitHub
+      GITHUB_ENABLED: ${GITHUB_ENABLED:-false}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
     volumes:
       - ./keycloak/realm-jobtrack.json:/opt/keycloak/data/import/realm-jobtrack.json:ro
       # Thème de connexion JobTrack (en start-dev, les modifications sont visibles sans redémarrer)

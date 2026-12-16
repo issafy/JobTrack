@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { API } from '../api';
 import { Statistiques, Statut } from '../models';
-import { joursEntre, JOURS_AVANT_RELANCE } from '../regles';
+import { estARelancer, joursSansNouvelles } from '../regles';
 import { CandidatureService } from './candidature.service';
 import { EntretienService } from './entretien.service';
 
@@ -59,14 +59,13 @@ export class StatistiquesService {
     });
   }
 
-  /** Candidatures « envoyé » sans réponse depuis au moins 10 jours, les plus anciennes d'abord. */
+  /** Candidatures « envoyé » sans nouvelle depuis au moins 10 jours (envoi ou dernière relance), les plus anciennes d'abord. */
   readonly relances = computed(() => {
     const now = new Date();
     return this.candidatureService
       .candidatures()
-      .filter((c) => c.statut === 'ENVOYE')
-      .map((c) => ({ candidature: c, jours: joursEntre(c.dateEnvoi, now) }))
-      .filter((r) => r.jours >= JOURS_AVANT_RELANCE)
+      .filter((c) => estARelancer(c, now))
+      .map((c) => ({ candidature: c, jours: joursSansNouvelles(c, now) }))
       .sort((a, b) => b.jours - a.jours);
   });
 }

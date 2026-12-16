@@ -105,6 +105,17 @@ export class CandidatureService {
     );
   }
 
+  /**
+   * POST /api/candidatures/{id}/relance : relance par e-mail au contact de l'entreprise.
+   * Le serveur note la relance (derniereRelance, nbRelances) : le délai de 10 jours repart.
+   */
+  relancer(id: number): Observable<Candidature> {
+    return this.http.post<CandidatureDetailApi>(`${API}/candidatures/${id}/relance`, null).pipe(
+      map((d) => this.appliquer(d)),
+      traduireErreur(),
+    );
+  }
+
   /** Supprime aussi ses entretiens et son historique (côté serveur). */
   supprimer(id: number): Observable<void> {
     return this.http.delete<void>(`${API}/candidatures/${id}`).pipe(

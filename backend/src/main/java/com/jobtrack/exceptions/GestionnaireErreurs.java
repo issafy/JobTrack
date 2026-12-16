@@ -34,6 +34,12 @@ public class GestionnaireErreurs {
         return reponse(HttpStatus.NOT_FOUND, "Ressource introuvable.");
     }
 
+    /** E-mail demandé explicitement (relance) que le serveur SMTP n'a pas pu envoyer. */
+    @ExceptionHandler(EnvoiImpossibleException.class)
+    public ResponseEntity<ErreurApi> envoiImpossible(EnvoiImpossibleException ex) {
+        return reponse(HttpStatus.BAD_GATEWAY, ex.getMessage());
+    }
+
     @ExceptionHandler(RegleMetierException.class)
     public ResponseEntity<ErreurApi> regleMetier(RegleMetierException ex) {
         return reponse(HttpStatus.CONFLICT, ex.getMessage());

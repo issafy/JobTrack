@@ -53,6 +53,9 @@ export interface Candidature {
   emailDestinataire?: string | null;
   /** Date et heure ISO de l'envoi (ou de la tentative). */
   emailDate?: string | null;
+  /** Dernière relance envoyée par e-mail (date et heure ISO) ; le délai avant relance repart de là. */
+  derniereRelance?: string | null;
+  nbRelances?: number;
 }
 
 export interface DocumentPdf {

@@ -32,6 +32,22 @@
                 E-mail non envoyé : l'entreprise n'a pas d'adresse de contact.</p>
             }
           }
+          @if (c.nbRelances) {
+            <p class="email-etat ok"><app-icon name="mail" [size]="16" />
+              Relancée {{ c.nbRelances === 1 ? 'une fois' : c.nbRelances + ' fois' }}, la dernière le {{ c.derniereRelance | date: "dd/MM/yyyy 'à' HH:mm" }}</p>
+          }
+          @if (aRelancer()) {
+            <p class="email-etat ko relance-ligne"><app-icon name="clock" [size]="16" />
+              Sans nouvelle depuis {{ joursSansNouvelles() }} jours.
+              @if (contactEmail(); as contact) {
+                <button type="button" class="btn btn-sm" [disabled]="relanceEnCours()" (click)="relancer()">
+                  <app-icon name="mail" [size]="16" /> {{ relanceEnCours() ? 'Envoi…' : 'Relancer ' + contact }}
+                </button>
+              } @else {
+                Ajoutez l'e-mail de contact de l'entreprise pour pouvoir la relancer.
+              }
+            </p>
+          }
         } @else {
           <h1>Nouvelle candidature</h1>
           <p class="muted">Elle sera créée avec le statut « Envoyé ».</p>

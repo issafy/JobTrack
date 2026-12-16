@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!--/* Relance (version HTML) : rappel envoyé au contact de l'entreprise, sans réponse 10 jours après la candidature.
+       Variables : bonjour, typePoste, poste, entreprise, nomEtudiant, emailEtudiant, pieces (noms des PDF joints), dateEnvoi.
+       Tableaux et styles en ligne : seule forme rendue de façon fiable par les messageries. */-->
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title th:text="|Relance : ${poste}|">Relance</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f3ef;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f3ef;">
+  <tr>
+    <td align="center" style="padding:32px 12px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
+        <tr>
+          <td style="background-color:#ffffff;border:1px solid #e2e0d8;border-radius:12px;padding:32px;font-family:Inter,Arial,Helvetica,sans-serif;font-size:15px;line-height:1.6;color:#17191f;">
+
+            <p style="margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#2b50d8;" th:text="|Relance · ${typeLibelle}|">Relance · Stage</p>
+            <h1 style="margin:0 0 24px;font-family:'Space Grotesk',Arial,Helvetica,sans-serif;font-size:22px;line-height:1.3;color:#17191f;" th:text="${poste}">Développeur Java</h1>
+
+            <p style="margin:0 0 16px;" th:text="${bonjour}">Bonjour,</p>
+            <p style="margin:0 0 16px;">
+              Je me permets de revenir vers vous au sujet de ma candidature pour <span th:text="${typePoste}">un stage</span>
+              au poste de <strong th:text="${poste}">Développeur Java</strong> au sein de <strong th:text="${entreprise}">Entreprise</strong>,
+              envoyée le <span th:text="${dateEnvoi}">1 décembre 2026</span>.
+            </p>
+            <p style="margin:0 0 16px;">
+              Ce poste m'intéresse toujours vivement et je souhaiterais savoir où en est l'étude de ma candidature.
+              <span th:if="${!pieces.isEmpty()}">Pour plus de commodité, je vous joins à nouveau les documents envoyés.</span>
+            </p>
+
+            <table th:if="${!pieces.isEmpty()}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
+                   style="margin:0 0 16px;background-color:#faf9f6;border:1px solid #eeece6;border-radius:8px;">
+              <tr>
+                <td style="padding:14px 16px;font-size:14px;">
+                  <p style="margin:0 0 6px;font-weight:600;" th:text="${pieces.size() > 1} ? 'Pièces jointes' : 'Pièce jointe'">Pièces jointes</p>
+                  <p th:each="piece : ${pieces}" style="margin:0;color:#4a4f5a;">📎 <span th:text="${piece}">CV.pdf</span></p>
+                </td>
+              </tr>
+            </table>
+
+            <p style="margin:0 0 24px;">Je reste à votre disposition pour tout complément d'information ou pour un entretien. Vous pouvez me répondre directement à cet e-mail.</p>
+
+            <p style="margin:0;">Cordialement,</p>
+            <p style="margin:4px 0 0;font-weight:600;" th:text="${nomEtudiant}">Prénom Nom</p>
+            <p style="margin:0;font-size:14px;" th:if="${emailEtudiant}">
+              <a th:href="|mailto:${emailEtudiant}|" th:text="${emailEtudiant}" style="color:#2b50d8;text-decoration:none;">etudiant@exemple.fr</a>
+            </p>
+          </td>
+        </tr>
+        <tr>
+          <td style="padding:16px 4px 0;font-family:Inter,Arial,Helvetica,sans-serif;font-size:12px;line-height:1.5;color:#5a5f6b;">
+            Relance de la candidature du <span th:text="${dateEnvoi}">1 décembre 2026</span>, envoyée via JobTrack.
+            Les réponses à cet e-mail parviennent directement à <span th:text="${nomEtudiant}">l'étudiant</span>.
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

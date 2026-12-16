@@ -80,6 +80,16 @@ public class CandidatureController {
         return candidatures.changerStatut(idUtilisateur(jwt), id, demande.statut());
     }
 
+    /**
+     * Relance par e-mail au contact de l'entreprise (CV et lettre joints à nouveau) ; le délai de 10 jours
+     * repart de la relance. 409 : pas au statut « Envoyé », trop tôt ou pas d'adresse ; 502 : envoi en échec.
+     */
+    @PreAuthorize("hasRole('ETUDIANT')")
+    @PostMapping("/{id}/relance")
+    public CandidatureDetailResponse relancer(@AuthenticationPrincipal Jwt jwt, @PathVariable("id") Long id) {
+        return candidatures.relancer(idUtilisateur(jwt), id);
+    }
+
     @PreAuthorize("hasRole('ETUDIANT')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

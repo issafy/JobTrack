@@ -20,10 +20,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import jakarta.mail.Address;
 import jakarta.mail.BodyPart;
 import jakarta.mail.Message;
+import jakarta.mail.Multipart;
 import jakarta.mail.Part;
 import jakarta.mail.internet.MimeMessage;
 import jakarta.mail.internet.MimeMultipart;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -113,6 +115,59 @@ class EnvoiCandidatureApiTest {
         return noms;
     }
 
+    /** Contenu de la première partie du type donné (text/plain ou text/html), en parcourant toute l'arborescence MIME. */
+    private static String partie(Part p, String type) throws Exception {
+        if (p.isMimeType(type) && !Part.ATTACHMENT.equalsIgnoreCase(p.getDisposition())) {
+            return (String) p.getContent();
+        }
+        if (p.isMimeType("multipart/*")) {
+            Multipart mp = (Multipart) p.getContent();
+            for (int i = 0; i < mp.getCount(); i++) {
+                String trouve = partie(mp.getBodyPart(i), type);
+                if (trouve != null) {
+                    return trouve;
+                }
+            }
+        }
+        return null;
+    }
+
+    private MimeMessage envoyerCandidature(String poste, String extra) throws Exception {
+        long ent = entreprise("rh@societe.test");
+        mvc.perform(post("/api/candidatures").with(etudiant).contentType(MediaType.APPLICATION_JSON)
+                        .content(candidature(ent, extra).replace("Développeur Java", poste)))
+                .andExpect(status().isCreated());
+        ArgumentCaptor<MimeMessage> envoye = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(smtp).send(envoye.capture());
+        MimeMessage m = envoye.getValue();
+        m.saveChanges();
+        return m;
+    }
+
+    @Test
+    void gabaritsHtmlEtTexteRemplis() throws Exception {
+        long cv = document("CV", "CV Awa 2026");
+        MimeMessage m = envoyerCandidature("Développeur Java", ",\"cvId\":" + cv + ",\"envoyerParEmail\":true");
+
+        String html = partie(m, "text/html");
+        String texte = partie(m, "text/plain");
+        assertThat(html).contains("<!DOCTYPE html>", "Bonjour M. Sarr,", "Développeur Java", "un stage",
+                "Pièce jointe", "CV Awa 2026.pdf", "mailto:" + email, "Awa Diallo", "1 décembre 2026");
+        assertThat(html).doesNotContain("th:text", "th:if", "th:each", "xmlns:th", "${");
+        assertThat(texte).contains("Bonjour M. Sarr,", "au poste de « Développeur Java »", "Pièce jointe :",
+                "- CV Awa 2026.pdf", "Awa Diallo", email, "Candidature du 1 décembre 2026");
+        assertThat(texte).doesNotContain("<", "[(", "[#");
+    }
+
+    @Test
+    void valeursSaisiesEchappeesDansLeHtml() throws Exception {
+        MimeMessage m = envoyerCandidature("<b>Dev</b> & Co", ",\"envoyerParEmail\":true");
+        String html = partie(m, "text/html");
+        assertThat(html).contains("&lt;b&gt;Dev&lt;/b&gt; &amp; Co").doesNotContain("<b>Dev</b>");
+        assertThat(html).doesNotContain("Pièce jointe");
+        assertThat(partie(m, "text/plain")).contains("« <b>Dev</b> & Co »");
+    }
+
     @Test
     void caseCocheeEnvoieAvecCvEtLettreEnPiecesJointes() throws Exception {
         long ent = entreprise("rh@societe.test");
@@ -197,5 +252,81 @@ class EnvoiCandidatureApiTest {
         mvc.perform(patch("/api/utilisateurs/moi/preferences").with(admin).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"envoiAutomatique\":true}"))
                 .andExpect(status().isForbidden());
+    }
+
+    // ---- Relances
+
+    private long candidatureEnvoyee(long entrepriseId, LocalDate dateEnvoi, String extra) throws Exception {
+        return creer("/api/candidatures", candidature(entrepriseId, extra).replace("2026-12-01", dateEnvoi.toString()));
+    }
+
+    @Test
+    void relanceEnvoieUnRappelEtRepartLeDelai() throws Exception {
+        long ent = entreprise("rh@societe.test");
+        long cv = document("CV", "CV Awa 2026");
+        long id = candidatureEnvoyee(ent, LocalDate.now().minusDays(15), ",\"cvId\":" + cv);
+        mvc.perform(get("/api/candidatures/relances").with(etudiant)).andExpect(jsonPath("$[?(@.id == " + id + ")]").exists());
+
+        mvc.perform(post("/api/candidatures/" + id + "/relance").with(etudiant))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nbRelances").value(1))
+                .andExpect(jsonPath("$.derniereRelance").isNotEmpty());
+
+        ArgumentCaptor<MimeMessage> envoye = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(smtp).send(envoye.capture());
+        MimeMessage m = envoye.getValue();
+        m.saveChanges();
+        assertThat(m.getSubject()).isEqualTo("Relance : candidature Développeur Java — Awa Diallo");
+        assertThat(((Address[]) m.getRecipients(Message.RecipientType.TO))[0].toString()).isEqualTo("rh@societe.test");
+        assertThat(m.getReplyTo()[0].toString()).isEqualTo(email);
+        assertThat(partie(m, "text/html")).contains("Je me permets de revenir vers vous", "CV Awa 2026.pdf");
+        assertThat(partie(m, "text/plain")).contains("Je me permets de revenir vers vous", "- CV Awa 2026.pdf");
+        assertThat(piecesJointes(m)).containsExactly("CV Awa 2026.pdf");
+
+        // Le délai repart : plus dans les relances à faire, et une deuxième relance tout de suite est refusée
+        mvc.perform(get("/api/candidatures/relances").with(etudiant)).andExpect(jsonPath("$[?(@.id == " + id + ")]").doesNotExist());
+        mvc.perform(post("/api/candidatures/" + id + "/relance").with(etudiant))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.startsWith("Relance possible à partir du")));
+    }
+
+    @Test
+    void relanceRefuseeTropTotSansContactOuStatutChange() throws Exception {
+        long ent = entreprise("rh@societe.test");
+        long recente = candidatureEnvoyee(ent, LocalDate.now().minusDays(3), "");
+        mvc.perform(post("/api/candidatures/" + recente + "/relance").with(etudiant)).andExpect(status().isConflict());
+
+        long sansContact = candidatureEnvoyee(entreprise(null), LocalDate.now().minusDays(15), "");
+        mvc.perform(post("/api/candidatures/" + sansContact + "/relance").with(etudiant))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("pas d'adresse e-mail")));
+
+        long refusee = candidatureEnvoyee(ent, LocalDate.now().minusDays(15), "");
+        mvc.perform(patch("/api/candidatures/" + refusee + "/statut").with(etudiant).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"statut\":\"REFUSE\"}")).andExpect(status().isOk());
+        mvc.perform(post("/api/candidatures/" + refusee + "/relance").with(etudiant)).andExpect(status().isConflict());
+
+        verify(smtp, never()).send(any(MimeMessage.class));
+    }
+
+    @Test
+    void relanceEnEchecRienNestEnregistre() throws Exception {
+        doThrow(new MailSendException("connexion refusée")).when(smtp).send(any(MimeMessage.class));
+        long id = candidatureEnvoyee(entreprise("rh@societe.test"), LocalDate.now().minusDays(15), "");
+        mvc.perform(post("/api/candidatures/" + id + "/relance").with(etudiant))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("n'a pas pu être envoyée")));
+        mvc.perform(get("/api/candidatures/" + id).with(etudiant))
+                .andExpect(jsonPath("$.nbRelances").value(0))
+                .andExpect(jsonPath("$.derniereRelance").doesNotExist());
+    }
+
+    @Test
+    void relanceReserveeAuProprietaire() throws Exception {
+        long id = candidatureEnvoyee(entreprise("rh@societe.test"), LocalDate.now().minusDays(15), "");
+        RequestPostProcessor autre = jwt().authorities(new SimpleGrantedAuthority("ROLE_ETUDIANT"))
+                .jwt(j -> j.subject("autre-" + UUID.randomUUID()).claim("email", "autre@test.local"));
+        mvc.perform(post("/api/candidatures/" + id + "/relance").with(autre)).andExpect(status().isNotFound());
+        verify(smtp, never()).send(any(MimeMessage.class));
     }
 }

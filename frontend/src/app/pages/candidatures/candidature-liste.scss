@@ -63,9 +63,30 @@
 }
 
 .relance {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
   font-size: 12px;
   font-weight: 600;
   color: var(--jt-entretien-fg);
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--jt-entretien-bg);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--jt-accent);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
 }
 
 .pager {

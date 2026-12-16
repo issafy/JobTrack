@@ -8,6 +8,7 @@ import java.util.List;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.ColumnDefault;
 
 /**
  * Utilisateur 1 — 0..* Candidature ; Entreprise 1 — 0..* Candidature ;
@@ -70,6 +71,13 @@ public class Candidature {
     private String emailDestinataire;
 
     private LocalDateTime emailDate;
+
+    /** Dernière relance envoyée à l'entreprise (null : jamais relancée). Le délai avant relance repart de là. */
+    private LocalDateTime derniereRelance;
+
+    @ColumnDefault("0")
+    @Column(nullable = false)
+    private int nbRelances = 0;
 
     /** Supprimer une candidature supprime ses entretiens et son historique. */
     @OneToMany(mappedBy = "candidature", cascade = CascadeType.ALL, orphanRemoval = true)

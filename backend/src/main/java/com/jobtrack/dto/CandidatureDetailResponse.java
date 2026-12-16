@@ -18,6 +18,7 @@ public record CandidatureDetailResponse(
         Long entrepriseId, String entrepriseNom,
         Long cvId, String cvNom, Long lettreId, String lettreNom,
         StatutEmail statutEmail, String emailDestinataire, LocalDateTime emailDate,
+        LocalDateTime derniereRelance, int nbRelances,
         List<Changement> historique) {
 
     public record Changement(Statut ancienStatut, Statut nouveauStatut, LocalDateTime date) {}
@@ -31,6 +32,7 @@ public record CandidatureDetailResponse(
                 r.id(), r.poste(), r.type(), r.dateEnvoi(), r.statut(), r.source(), r.notes(),
                 r.entrepriseId(), r.entrepriseNom(), r.cvId(), r.cvNom(), r.lettreId(), r.lettreNom(),
                 r.statutEmail(), r.emailDestinataire(), r.emailDate(),
+                r.derniereRelance(), r.nbRelances(),
                 historique);
     }
 }

@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { ModeEntretien, Statut, TypeCandidature } from '../../core/models';
-import { aujourdhuiIso, LIBELLES_MODE, LIBELLES_STATUT, LIBELLES_TYPE, TRANSITIONS } from '../../core/regles';
+import { aujourdhuiIso, estARelancer, joursSansNouvelles, LIBELLES_MODE, LIBELLES_STATUT, LIBELLES_TYPE, TRANSITIONS } from '../../core/regles';
 import { AuthService } from '../../core/services/auth.service';
 import { CandidatureService } from '../../core/services/candidature.service';
 import { DocumentService } from '../../core/services/document.service';
@@ -62,6 +62,21 @@ export class CandidatureFiche {
     const c = this.candidature();
     return c ? LIBELLES_TYPE[c.type] : '';
   });
+
+  /** Relance : sans nouvelle depuis 10 jours (envoi ou dernière relance) et adresse de l'entreprise. */
+  readonly aRelancer = computed(() => {
+    const c = this.candidature();
+    return !!c && estARelancer(c, new Date());
+  });
+  readonly joursSansNouvelles = computed(() => {
+    const c = this.candidature();
+    return c ? joursSansNouvelles(c, new Date()) : 0;
+  });
+  readonly contactEmail = computed(() => {
+    const c = this.candidature();
+    return (c && this.entrepriseService.parId(c.entrepriseId)?.contactEmail) || null;
+  });
+  readonly relanceEnCours = signal(false);
 
   readonly transitions = computed<Statut[]>(() => {
     const c = this.candidature();
@@ -167,6 +182,24 @@ export class CandidatureFiche {
         error: (e: Error) => this.message.set({ type: 'error', texte: e.message }),
       });
     }
+  }
+
+  relancer(): void {
+    const c = this.candidature();
+    const contact = this.contactEmail();
+    if (!c || !contact || this.relanceEnCours()) return;
+    if (!confirm(`Envoyer une relance à ${contact} pour « ${c.poste} » ?\nLe CV et la lettre liés seront joints à nouveau.`)) return;
+    this.relanceEnCours.set(true);
+    this.candidatureService.relancer(c.id).subscribe({
+      next: () => {
+        this.relanceEnCours.set(false);
+        this.message.set({ type: 'success', texte: `Relance envoyée à ${contact}.` });
+      },
+      error: (e: Error) => {
+        this.relanceEnCours.set(false);
+        this.message.set({ type: 'error', texte: e.message });
+      },
+    });
   }
 
   supprimer(): void {

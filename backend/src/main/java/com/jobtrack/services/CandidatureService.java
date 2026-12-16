@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class CandidatureService {
 
-    /** Relance : candidature « envoyée » sans réponse depuis 10 jours. */
+    /** Relance : candidature « envoyée » sans réponse depuis 10 jours (depuis l'envoi ou la dernière relance). */
     static final int JOURS_AVANT_RELANCE = 10;
 
     private final CandidatureRepository candidatures;
@@ -52,8 +52,31 @@ public class CandidatureService {
     @Transactional(readOnly = true)
     public List<CandidatureResponse> relances(Long utilisateurId) {
         LocalDate limite = LocalDate.now().minusDays(JOURS_AVANT_RELANCE);
-        return candidatures.findByUtilisateurIdAndStatutAndDateEnvoiLessThanEqual(utilisateurId, Statut.ENVOYE, limite)
+        return candidatures.aRelancer(utilisateurId, limite, limite.plusDays(1).atStartOfDay())
                 .stream().map(CandidatureResponse::de).toList();
+    }
+
+    /**
+     * Envoie une relance par e-mail au contact de l'entreprise et fait repartir le délai de 10 jours.
+     * 409 si la candidature n'est plus « envoyée », si la relance est trop tôt ou sans adresse de contact ;
+     * 502 si le serveur de messagerie échoue (rien n'est enregistré).
+     */
+    @Transactional
+    public CandidatureDetailResponse relancer(Long utilisateurId, Long id) {
+        Candidature c = charger(utilisateurId, id);
+        if (c.getStatut() != Statut.ENVOYE) {
+            throw new RegleMetierException("Seule une candidature au statut « Envoyé » peut être relancée.");
+        }
+        LocalDate depuis = c.getDerniereRelance() != null ? c.getDerniereRelance().toLocalDate() : c.getDateEnvoi();
+        LocalDate possibleLe = depuis.plusDays(JOURS_AVANT_RELANCE);
+        if (LocalDate.now().isBefore(possibleLe)) {
+            throw new RegleMetierException("Relance possible à partir du "
+                    + possibleLe.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".");
+        }
+        envoi.relancer(c);
+        c.setDerniereRelance(java.time.LocalDateTime.now());
+        c.setNbRelances(c.getNbRelances() + 1);
+        return CandidatureDetailResponse.de(c);
     }
 
     /** Règle : une nouvelle candidature a le statut ENVOYE (première ligne d'historique, ancienStatut = null). */

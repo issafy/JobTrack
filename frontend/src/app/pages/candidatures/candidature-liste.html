@@ -14,6 +14,16 @@
     </div>
   </div>
 
+  @if (message(); as m) {
+    <div class="alert" [class.alert-success]="m.type === 'success'" [class.alert-error]="m.type === 'error'" role="status">
+      <app-icon [name]="m.type === 'success' ? 'check' : 'alert'" />
+      {{ m.texte }}
+      <button type="button" class="alert-close" aria-label="Fermer" (click)="message.set(null)">
+        <app-icon name="x" [size]="16" />
+      </button>
+    </div>
+  }
+
   <!-- Filtres -->
   <div class="card filters">
     <div class="field f-search">
@@ -78,7 +88,15 @@
                 <div class="statut-cell">
                   <app-status-chip [statut]="c.statut" />
                   @if (c.aRelancer) {
-                    <span class="relance" [title]="'Sans réponse depuis ' + c.jours + ' jours'">Relancer</span>
+                    <button type="button" class="relance"
+                      [disabled]="!c.contactEmail || relanceEnCours() !== null"
+                      [title]="c.contactEmail
+                        ? 'Sans nouvelle depuis ' + c.jours + ' jours : envoyer une relance à ' + c.contactEmail
+                        : 'Sans nouvelle depuis ' + c.jours + ' jours. Ajoutez l\'e-mail de contact de l\'entreprise pour pouvoir relancer.'"
+                      (click)="relancer(c)">
+                      <app-icon name="mail" [size]="14" />
+                      {{ relanceEnCours() === c.id ? 'Envoi…' : 'Relancer' }}
+                    </button>
                   }
                 </div>
               </td>

@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Statut, TypeCandidature } from '../../core/models';
-import { joursEntre, JOURS_AVANT_RELANCE, LIBELLES_STATUT, LIBELLES_TYPE, STATUTS } from '../../core/regles';
+import { estARelancer, joursSansNouvelles, LIBELLES_STATUT, LIBELLES_TYPE, STATUTS } from '../../core/regles';
 import { CandidatureService } from '../../core/services/candidature.service';
 import { DocumentService } from '../../core/services/document.service';
 import { EntrepriseService } from '../../core/services/entreprise.service';
@@ -58,16 +58,17 @@ export class CandidatureListe {
       .candidatures()
       .map((c) => {
         const cv = this.documentService.parId(c.cvId);
-        const jours = joursEntre(c.dateEnvoi, now);
+        const entreprise = this.entrepriseService.parId(c.entrepriseId);
         return {
           ...c,
-          entreprise: this.entrepriseService.parId(c.entrepriseId)?.nom ?? '—',
+          entreprise: entreprise?.nom ?? '—',
+          contactEmail: entreprise?.contactEmail || null,
           // « CV — v3 développeur web » → « CV v3 »
           documents: [cv ? cv.nom.match(/v\d+/)?.[0]?.replace(/^/, 'CV ') ?? 'CV' : null, c.lettreId ? 'Lettre' : null]
             .filter(Boolean)
             .join(' · ') || '—',
-          aRelancer: c.statut === 'ENVOYE' && jours >= JOURS_AVANT_RELANCE,
-          jours,
+          aRelancer: estARelancer(c, now),
+          jours: joursSansNouvelles(c, now),
         };
       })
       .sort((a, b) => b.dateEnvoi.localeCompare(a.dateEnvoi));
@@ -100,6 +101,30 @@ export class CandidatureListe {
 
   choisirEntreprise(v: string): void {
     this.filtreEntreprise.set(v === '' ? '' : Number(v));
+  }
+
+  /** Candidature dont la relance est en cours d'envoi (bouton désactivé pendant ce temps). */
+  readonly relanceEnCours = signal<number | null>(null);
+  readonly message = signal<{ type: 'success' | 'error'; texte: string } | null>(null);
+
+  /** Relance par e-mail au contact de l'entreprise, après confirmation. */
+  relancer(c: { id: number; poste: string; entreprise: string; contactEmail: string | null }): void {
+    if (!c.contactEmail || this.relanceEnCours() !== null) return;
+    if (!confirm(`Envoyer une relance à ${c.contactEmail} (${c.entreprise}) pour « ${c.poste} » ?\nLe CV et la lettre liés seront joints à nouveau.`)) {
+      return;
+    }
+    this.relanceEnCours.set(c.id);
+    this.message.set(null);
+    this.candidatureService.relancer(c.id).subscribe({
+      next: () => {
+        this.relanceEnCours.set(null);
+        this.message.set({ type: 'success', texte: `Relance envoyée à ${c.contactEmail} pour « ${c.poste} ».` });
+      },
+      error: (e: Error) => {
+        this.relanceEnCours.set(null);
+        this.message.set({ type: 'error', texte: e.message });
+      },
+    });
   }
 
   supprimer(id: number, poste: string): void {

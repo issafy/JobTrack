@@ -170,7 +170,18 @@ Mise en œuvre (`keycloak/realm-jobtrack.json` et thème) : prénom et nom sont 
 - Au cas par cas : case « Envoyer la candidature par e-mail » du formulaire de création (champ `envoyerParEmail` de `POST /api/candidatures` ; absent = préférence). Les modifications ne renvoient rien.
 - Résultat noté sur la candidature (`statutEmail`, `emailDestinataire`, `emailDate`) et affiché sur sa fiche : `ENVOYE`, `ECHEC` (serveur SMTP en panne : la candidature est quand même enregistrée) ou `SANS_CONTACT` (l'entreprise n'a pas d'e-mail).
 
-**Plus tard : connexion GitHub.** Elle s'ajoutera dans Keycloak (*Identity providers → GitHub*, application OAuth GitHub avec l'URL de retour `http://localhost/keycloak/realms/jobtrack/broker/github/endpoint`) ; le bouton apparaîtra seul sur la page de connexion du thème JobTrack. Activer *Trust email* sur ce fournisseur, sinon les comptes GitHub devront aussi vérifier leur adresse.
+**Relances.** Une candidature « Envoyé » sans nouvelle depuis 10 jours (depuis l'envoi, ou depuis la dernière relance) affiche un bouton « Relancer » dans la liste et sur sa fiche. Après confirmation, `POST /api/candidatures/{id}/relance` envoie au contact de l'entreprise un e-mail de relance (gabarits `mails/relance.html` / `.txt`, CV et lettre joints à nouveau), note `derniereRelance` et `nbRelances`, et le délai de 10 jours repart. Refus : 409 si la candidature n'est plus « Envoyé », si la relance est trop tôt ou si l'entreprise n'a pas d'e-mail (bouton désactivé, avec explication) ; 502 si le serveur de messagerie échoue (rien n'est enregistré).
+
+**Gabarits des e-mails.**
+- Candidature et relance (envoyées par l'API) : `backend/src/main/resources/mails/candidature.*` et `relance.*` (Thymeleaf ; les deux versions partent dans le même e-mail, la messagerie choisit). Variables : `bonjour`, `typeLibelle`, `typePoste`, `poste`, `entreprise`, `nomEtudiant`, `emailEtudiant`, `pieces`, `dateEnvoi` (`EnvoiCandidatureService`). Les valeurs saisies sont échappées dans la version HTML.
+- Comptes (envoyés par Keycloak) : thème `keycloak/themes/jobtrack/email`. `html/template.ftl` donne la mise en page JobTrack à tous les e-mails Keycloak ; vérification d'adresse, mot de passe oublié, actions demandées par l'administrateur et changement d'adresse ont leurs propres textes (`html/`, `text/`, `messages/messages_fr|en.properties`). En `start-dev`, une modification est prise en compte au prochain e-mail.
+
+**Connexion avec GitHub.** Keycloak propose « Se connecter avec GitHub » sur sa page de connexion (fournisseur d'identité `github` du royaume, désactivé par défaut).
+1. Sur GitHub : *Settings → Developer settings → OAuth Apps → New OAuth App*. *Homepage URL* : `http://localhost` ; *Authorization callback URL* : `http://localhost/keycloak/realms/jobtrack/broker/github/endpoint` (avec `PUBLIC_URL` à la place de `http://localhost` si l'adresse publique change).
+2. Dans `.env` : `GITHUB_ENABLED=true`, `GITHUB_CLIENT_ID=…`, `GITHUB_CLIENT_SECRET=…` (le secret généré sur la page de l'application).
+3. Appliquer : sur une base neuve, `docker compose up -d` suffit (le royaume lit ces variables à l'import) ; sur une base existante, renseigner Client ID / Client Secret et activer *Identity providers → github* dans la console Keycloak (ou `docker compose down -v`, qui efface les comptes créés).
+
+Premier passage par GitHub : Keycloak lit l'adresse e-mail principale **vérifiée par GitHub** (portée `user:email`) et la considère comme vérifiée (*Trust email*) : pas de lien de vérification. Il demande ensuite de compléter le profil (prénom et nom, pré-remplis depuis GitHub), comme après une inscription. Si un compte JobTrack existe déjà avec la même adresse, Keycloak propose de les lier après confirmation (mot de passe du compte existant ou lien par e-mail). L'API reste inchangée : un compte GitHub devient un `ETUDIANT` comme les autres.
 
 ## Architecture
 
