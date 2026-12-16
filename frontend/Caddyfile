@@ -1,7 +1,0 @@
-# Sert le build Angular (application monopage : toute route inconnue renvoie index.html).
-:80 {
-	root * /srv
-	encode zstd gzip
-	try_files {path} /index.html
-	file_server
-}

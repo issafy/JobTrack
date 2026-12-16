@@ -24,16 +24,16 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": true,
       "redirectUris": [
-        "${APP_URL:http://localhost}/*",
+        "${APP_URL:http://localhost:4200}/*",
         "http://localhost:4200/*"
       ],
       "webOrigins": [
-        "${APP_URL:http://localhost}",
+        "${APP_URL:http://localhost:4200}",
         "http://localhost:4200"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "${APP_URL:http://localhost}/*##http://localhost:4200/*"
+        "post.logout.redirect.uris": "${APP_URL:http://localhost:4200}/*##http://localhost:4200/*"
       }
     },
     {
@@ -47,17 +47,17 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "redirectUris": [
-        "${APP_URL:http://localhost}/api/auth/callback",
+        "${APP_URL:http://localhost:4200}/api/auth/callback",
         "http://localhost:8080/api/auth/callback",
         "http://localhost:4200/api/auth/callback"
       ],
       "webOrigins": [
-        "${APP_URL:http://localhost}",
+        "${APP_URL:http://localhost:4200}",
         "http://localhost:4200"
       ],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "${APP_URL:http://localhost}/*##http://localhost:4200/*"
+        "post.logout.redirect.uris": "${APP_URL:http://localhost:4200}/*##http://localhost:4200/*"
       }
     }
   ],

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { API } from '../../core/api';
 import { Icon, IconName } from '../../shared/icon';
 import { Logo } from '../../shared/logo';
 import { StatusChip } from '../../shared/status-chip';
@@ -20,6 +21,9 @@ interface Fonctionnalite {
   styleUrl: './accueil.scss',
 })
 export class Accueil {
+  /** Connexion / inscription : navigation complète vers l'API, qui redirige vers Keycloak. */
+  readonly api = API;
+
   readonly problemes = [
     { titre: '« J\'ai oublié de relancer. »', texte: 'JobTrack signale chaque candidature restée « envoyée » sans réponse depuis 10 jours.' },
     { titre: '« Quel CV j\'ai envoyé déjà ? »', texte: 'Chaque candidature garde le lien vers la version exacte du CV et de la lettre utilisés.' },

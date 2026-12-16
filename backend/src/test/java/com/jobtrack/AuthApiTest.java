@@ -44,7 +44,7 @@ class AuthApiTest {
 
         assertThat(url).startsWith("http://127.0.0.1:1/realms/jobtrack/protocol/openid-connect/auth?")
                 .contains("client_id=jobtrack-backend", "response_type=code", "code_challenge_method=S256",
-                        "redirect_uri=http://localhost/api/auth/callback");
+                        "redirect_uri=http://localhost:8080/api/auth/callback");
         Cookie cookie = r.getCookie("jobtrack_auth");
         assertThat(cookie).isNotNull();
         assertThat(cookie.isHttpOnly()).isTrue();
@@ -65,22 +65,22 @@ class AuthApiTest {
         String url = mvc.perform(get("/api/auth/callback?code=abc&state=pirate")
                         .cookie(new Cookie("jobtrack_auth", "attendu.verifier")))
                 .andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl();
-        assertThat(url).startsWith("http://localhost/connexion?erreur=");
+        assertThat(url).startsWith("http://localhost:4200/connexion?erreur=");
     }
 
     @Test
     void callbackSansCookieOuAvecErreurKeycloak() throws Exception {
         assertThat(mvc.perform(get("/api/auth/callback?code=abc&state=s")).andReturn().getResponse()
-                .getRedirectedUrl()).startsWith("http://localhost/connexion?erreur=");
+                .getRedirectedUrl()).startsWith("http://localhost:4200/connexion?erreur=");
         assertThat(mvc.perform(get("/api/auth/callback?error=access_denied")).andReturn().getResponse()
-                .getRedirectedUrl()).startsWith("http://localhost/connexion?erreur=");
+                .getRedirectedUrl()).startsWith("http://localhost:4200/connexion?erreur=");
     }
 
     @Test
     void callbackKeycloakInjoignableRenvoieVersLaConnexion() throws Exception {
         String url = mvc.perform(get("/api/auth/callback?code=abc&state=s").cookie(new Cookie("jobtrack_auth", "s.v")))
                 .andReturn().getResponse().getRedirectedUrl();
-        assertThat(url).startsWith("http://localhost/connexion?erreur=");
+        assertThat(url).startsWith("http://localhost:4200/connexion?erreur=");
     }
 
     @Test
@@ -88,7 +88,7 @@ class AuthApiTest {
         String url = URLDecoder.decode(mvc.perform(get("/api/auth/logout?idToken=xyz"))
                 .andExpect(status().isFound()).andReturn().getResponse().getRedirectedUrl(), StandardCharsets.UTF_8);
         assertThat(url).contains("/protocol/openid-connect/logout?", "id_token_hint=xyz",
-                "post_logout_redirect_uri=http://localhost/");
+                "post_logout_redirect_uri=http://localhost:4200/");
     }
 
     @Test

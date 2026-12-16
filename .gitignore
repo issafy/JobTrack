@@ -11,6 +11,4 @@ backend/target/
 # Secrets locaux (identifiants SMTP…)
 .env
 
-# Certificats et clés TLS générés (docker/certs/generer-certificats.sh)
-docker/certs/dev/
 *.key

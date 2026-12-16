@@ -21,7 +21,7 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ anchorScrolling: 'enabled', scrollPositionRestoration: 'enabled' }),
     ),
     { provide: LOCALE_ID, useValue: 'fr' },
-    // Appels à l'API (/api/…, redirigés vers Spring par proxy.conf.json avec ng serve) avec le jeton
+    // Appels à l'API (adresse dans config.js : /api avec ng serve, http://localhost:8080/api en Docker) avec le jeton
     provideHttpClient(withInterceptors([authInterceptor])),
     // Après un rechargement de page : retrouver la session avant d'activer les routes protégées
     provideAppInitializer(() => inject(AuthService).restaurer()),

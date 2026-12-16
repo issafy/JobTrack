@@ -7,8 +7,8 @@
       <a routerLink="/" fragment="etapes">Comment ça marche</a>
     </nav>
     <div class="actions">
-      <a href="/api/auth/login" class="btn-link">Se connecter</a>
-      <a href="/api/auth/register" class="btn btn-dark">Créer un compte</a>
+      <a [href]="api + '/auth/login'" class="btn-link">Se connecter</a>
+      <a [href]="api + '/auth/register'" class="btn btn-dark">Créer un compte</a>
     </div>
   </div>
 </header>
@@ -23,7 +23,7 @@
       entreprise, le CV et la lettre envoyés, vos entretiens et vos relances, dans un seul espace.
     </p>
     <div class="cta-row">
-      <a href="/api/auth/register" class="btn btn-primary btn-xl">
+      <a [href]="api + '/auth/register'" class="btn btn-primary btn-xl">
         Commencer gratuitement <app-icon name="arrow-right" [size]="18" [stroke]="2" />
       </a>
       <a routerLink="/" fragment="fonctionnalites" class="btn btn-xl">Voir les fonctionnalités</a>
@@ -143,8 +143,8 @@
       <p class="lead">Créez votre compte et enregistrez votre premier envoi en quelques minutes.</p>
     </div>
     <div class="cta-row">
-      <a href="/api/auth/register" class="btn btn-primary btn-xl">Créer un compte</a>
-      <a href="/api/auth/login" class="btn btn-xl btn-outline-light">Se connecter</a>
+      <a [href]="api + '/auth/register'" class="btn btn-primary btn-xl">Créer un compte</a>
+      <a [href]="api + '/auth/login'" class="btn btn-xl btn-outline-light">Se connecter</a>
     </div>
   </div>
 </section>

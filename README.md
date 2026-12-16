@@ -15,18 +15,16 @@ Prérequis : Docker (Java 17+ et Node 22.22+/24 seulement pour développer hors 
 
 ```bash
 cp .env.example .env                  # puis y mettre les identifiants SMTP Mailtrap
-docker/certs/generer-certificats.sh   # AC de dev + certificat et clé PEM de l'API (remplit SSL_KEY_PASSWORD)
 docker compose up -d --build
 ```
 
-Tout passe par **http://localhost** (proxy Caddy) :
+Tout est en HTTP, sans proxy : chaque service a son port.
 
 | Adresse | Service |
 |---|---|
-| http://localhost/ | Frontend Angular |
-| http://localhost/api/… — Swagger : http://localhost/swagger-ui.html | API Spring Boot |
-| http://localhost/keycloak/ — console : http://localhost/keycloak/admin | Keycloak |
-| https://localhost:8443/api/… (`curl --cacert docker/certs/dev/ca.crt …`) | API en direct, en HTTPS |
+| http://localhost:4200/ | Frontend Angular (build servi par nginx) |
+| http://localhost:8080/api/… — Swagger : http://localhost:8080/swagger-ui.html | API Spring Boot |
+| http://localhost:8081/ — console : http://localhost:8081/admin | Keycloak |
 | localhost:3306 (`MYSQL_PORT` dans `.env` si le port est pris) | MySQL, pour l'IDE |
 
 Le premier démarrage prend 1 à 2 minutes (construction des images, puis Keycloak). Le royaume est importé depuis `keycloak/realm-jobtrack.json`, **uniquement s'il n'existe pas encore**. Après une modification de ce fichier, il faut repartir d'une base vide : `docker compose down -v && docker compose up -d` (efface aussi les comptes créés). Après une modification du code : `docker compose up -d --build backend` (ou `frontend`).
@@ -36,7 +34,7 @@ Le premier démarrage prend 1 à 2 minutes (construction des images, puis Keyclo
 | Étudiant de démo (12 candidatures) | `demo@jobtrack.local` / `demo` |
 | Autres étudiants | `binta.sow@jobtrack.local`, `ousmane.ba@jobtrack.local` / `demo` |
 | Super admin (API `/api/admin/**` uniquement) | `admin@jobtrack.local` / `admin` |
-| Console Keycloak — http://localhost/keycloak/admin | `admin` / `admin` |
+| Console Keycloak — http://localhost:8081/admin | `admin` / `admin` |
 
 **Base de données et données de démo**
 - Le schéma est **recréé à chaque démarrage** de l'API (`spring.jpa.hibernate.ddl-auto=create-drop`) : toutes les données saisies sont perdues à l'arrêt.
@@ -47,87 +45,33 @@ Le premier démarrage prend 1 à 2 minutes (construction des images, puis Keyclo
 **Tester l'API avec Postman / curl** : récupérer un jeton puis l'envoyer en `Authorization: Bearer …` (ou via le bouton *Authorize* de Swagger).
 
 ```bash
-curl -s http://localhost/keycloak/realms/jobtrack/protocol/openid-connect/token \
+curl -s http://localhost:8081/realms/jobtrack/protocol/openid-connect/token \
   -d grant_type=password -d client_id=jobtrack-frontend \
   -d username=demo@jobtrack.local -d password=demo
 ```
 
 Tests : `cd backend && ./mvnw test`.
 
-## Docker Compose : réglages, développement, HTTPS
+## Docker Compose : réglages, développement
 
-Tout se règle dans `.env` (modèle commenté : `.env.example`). Services : `proxy` (Caddy, `docker/caddy/Caddyfile`), `frontend` (build Angular servi par Caddy), `backend`, `keycloak`, `mysql`. Volumes : `mysql-data`, `uploads` (PDF), `caddy-data` (certificats).
+Tout se règle dans `.env` (modèle commenté : `.env.example`). Services : `frontend` (build Angular servi par nginx), `backend`, `keycloak`, `mysql`. Volumes : `mysql-data`, `uploads` (PDF). Ports modifiables : `FRONTEND_PORT`, `BACKEND_PORT`, `KEYCLOAK_PORT`, `MYSQL_PORT`.
 
-**Adresses.** `PUBLIC_URL` est l'adresse vue par le navigateur ; tout en découle (pages Keycloak, émetteur des jetons, liens des e-mails, retour après connexion). À l'intérieur du réseau Docker, l'API joint Keycloak directement (`KEYCLOAK_INTERNAL_URL=http://keycloak:8080/keycloak`) ; elle vérifie l'émetteur des jetons sur l'adresse publique et lit les clés sur l'adresse interne.
+**Adresses.** Il n'y a pas de proxy : le navigateur parle à chaque service sur son port.
+- Le frontend appelle l'API directement sur http://localhost:8080/api. Cette adresse n'est pas compilée dans le build : le conteneur l'écrit au démarrage dans `config.js` (variable `API_URL`), lue par `src/app/core/api.ts`. L'API autorise l'origine du frontend en CORS (`FRONTEND_URL`).
+- Keycloak est vu par le navigateur sur http://localhost:8081 (`KC_HOSTNAME`), adresse qui sert aussi d'émetteur des jetons. Dans le réseau Docker, l'API joint Keycloak en `http://keycloak:8080` (`KEYCLOAK_INTERNAL_URL`) : elle vérifie l'émetteur sur l'adresse publique et lit les clés sur l'adresse interne.
+- Après connexion, Keycloak revient sur http://localhost:8080/api/auth/callback, puis l'API renvoie vers le frontend.
 
-**HTTPS de l'API (Spring Boot).** L'API sert elle-même en HTTPS (profil `tls`, `application-tls.properties`), y compris derrière le proxy : le trafic reste chiffré jusqu'à Spring. Caddy la joint en `https://backend:8443` et n'accepte que l'AC JobTrack (`tls_trust_pool`). Les fichiers sont montés en lecture seule ; `ca.key` n'est monté nulle part.
-
-*Certificats.* `docker/certs/generer-certificats.sh` exécute les commandes ci-dessous (fichiers dans `docker/certs/dev/`, ignoré par git ; `--force` renouvelle le certificat de l'API en gardant l'AC). À la main, depuis la racine du dépôt :
-
+**Développer une partie hors Docker** (débogueur, rechargement à chaud) : arrêter le conteneur, puis lancer le processus sur le même port.
 ```bash
-mkdir -p docker/certs/dev && cd docker/certs/dev && umask 077
-export SSL_KEY_PASSWORD="$(openssl rand -hex 24)"     # à reporter dans .env
-
-# 1. Autorité de certification de développement : clé EC P-384, certificat autosigné 5 ans
-openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out ca.key
-openssl req -x509 -new -key ca.key -sha384 -days 1825 \
-  -subj "/O=JobTrack/OU=Développement/CN=JobTrack Dev CA" \
-  -addext "basicConstraints=critical,CA:TRUE,pathlen:0" \
-  -addext "keyUsage=critical,keyCertSign,cRLSign" \
-  -addext "subjectKeyIdentifier=hash" \
-  -out ca.crt
-
-# 2. Clé privée de l'API : EC P-256, PEM PKCS#8 chiffrée en AES-256 (« BEGIN ENCRYPTED PRIVATE KEY »)
-openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 \
-  -aes-256-cbc -pass env:SSL_KEY_PASSWORD -out backend.key
-
-# 3. Demande de certificat (CSR), puis signature par l'AC : 397 jours, usage serveur, noms alternatifs
-openssl req -new -key backend.key -passin env:SSL_KEY_PASSWORD -subj "/O=JobTrack/CN=backend" -out backend.csr
-cat > backend.ext <<'EXT'
-basicConstraints=critical,CA:FALSE
-keyUsage=critical,digitalSignature
-extendedKeyUsage=serverAuth
-subjectKeyIdentifier=hash
-authorityKeyIdentifier=keyid
-subjectAltName=DNS:backend,DNS:localhost,DNS:host.docker.internal,IP:127.0.0.1
-EXT
-openssl x509 -req -in backend.csr -CA ca.crt -CAkey ca.key -CAcreateserial \
-  -days 397 -sha256 -extfile backend.ext -out backend.crt
-rm backend.csr backend.ext
-chmod 600 ca.key backend.key && chmod 644 ca.crt backend.crt
-
-# 4. Vérifications
-openssl verify -CAfile ca.crt backend.crt                        # backend.crt: OK
-openssl x509 -in backend.crt -noout -subject -enddate -ext subjectAltName
+# API dans l'IDE ou en ligne de commande, sur 8080
+docker compose stop backend
+cd backend && set -a && . ../.env && set +a && SPRING_PROFILES_ACTIVE=dev DB_PORT=${MYSQL_PORT:-3306} ./mvnw spring-boot:run
+# Frontend en ng serve, sur 4200 (appelle /api, redirigé vers localhost:8080 par proxy.conf.json)
+docker compose stop frontend
+cd frontend && npm start
 ```
 
-*Configuration Spring.* Un *SSL bundle* PEM charge `backend.crt` et `backend.key` (mot de passe `SSL_KEY_PASSWORD`), vérifie que la clé correspond au certificat et les **recharge à chaud** quand les fichiers sont remplacés (renouvellement sans redémarrage). TLS 1.3 et 1.2 seulement, suites ECDHE + AEAD (GCM / ChaCha20-Poly1305) uniquement, HTTP/2.
-
-```bash
-# Contrôles
-echo | openssl s_client -connect localhost:8443 -CAfile docker/certs/dev/ca.crt | grep -E "^New,|Verify return"   # → TLSv1.3, 0 (ok)
-echo | openssl s_client -connect localhost:8443 -CAfile docker/certs/dev/ca.crt -tls1_1                         # → refusé
-curl --cacert docker/certs/dev/ca.crt https://localhost:8443/api/utilisateurs/moi                            # → 401
-```
-
-*Production.* Remplacer `backend.crt` / `backend.key` par un certificat d'une vraie AC (mêmes noms, PEM) et donner à Caddy l'AC correspondante. `./mvnw spring-boot:run` et les tests restent en HTTP sur 8080 (sans le profil `tls`) ; pour l'API en HTTPS hors Docker : `SPRING_PROFILES_ACTIVE=dev,tls` (et `SSL_KEY_PASSWORD`), sur https://localhost:8443.
-
-**Développer une partie hors Docker** (débogueur, rechargement à chaud) : le proxy reste le point d'entrée, on lui indique où trouver le processus local, puis on arrête le conteneur correspondant.
-```bash
-# API dans l'IDE, en HTTPS (le proxy ne parle à l'API qu'en HTTPS)
-BACKEND_UPSTREAM=host.docker.internal:8443 docker compose up -d proxy && docker compose stop backend
-cd backend && set -a && . ../.env && set +a && SPRING_PROFILES_ACTIVE=dev,tls DB_PORT=${MYSQL_PORT:-3306} ./mvnw spring-boot:run
-# Frontend en ng serve
-FRONTEND_UPSTREAM=host.docker.internal:4200 docker compose up -d proxy && docker compose stop frontend
-cd frontend && npm run start:docker
-```
-(Mettre ces variables dans `.env` pour ne pas les répéter.) Keycloak n'est joignable que par le proxy : il doit donc tourner, même en développement.
-
-**Passer le site en HTTPS (navigateur → Caddy).** Changer deux lignes de `.env`, puis `docker compose up -d` :
-- en local : `SITE_ADDRESS=https://localhost` et `PUBLIC_URL=https://localhost`. Caddy signe le certificat avec sa propre autorité ; pour éviter l'avertissement du navigateur, importer une fois `docker compose cp proxy:/data/caddy/pki/authorities/local/root.crt .` dans le navigateur ou le système (ou accepter l'avertissement) ;
-- sur un vrai domaine : `SITE_ADDRESS=jobtrack.example.com` et `PUBLIC_URL=https://jobtrack.example.com` ; Caddy obtient et renouvelle seul un certificat Let's Encrypt (DNS du domaine vers la machine, ports 80 et 443 ouverts).
-
-Keycloak doit connaître la nouvelle adresse : sur une base neuve (`docker compose down -v`), le royaume l'importe depuis `APP_URL` ; sinon, ajouter `https://…/*` aux *Valid redirect URIs*, *Post logout redirect URIs* et *Web origins* des clients `jobtrack-frontend` et `jobtrack-backend` dans la console. Testé : le proxy sert bien `/`, `/api` et `/keycloak` en HTTPS avec le certificat local. Avant une vraie mise en ligne, il restera à passer Keycloak en mode production (`start` au lieu de `start-dev`), à changer les mots de passe par défaut et à fermer la console d'administration au public.
+Cette branche n'a pas de HTTPS : tout circule en clair, ce qui suffit sur une machine de développement. Pour une mise en ligne, voir la branche `main` (proxy Caddy et HTTPS de l'API).
 
 ## Connexion et inscription
 
@@ -139,11 +83,11 @@ L'API redirige vers les pages Keycloak, aux couleurs de JobTrack (thème `keyclo
 | `GET /api/auth/register` | Redirige vers la page d'inscription |
 | `GET /api/auth/callback` | Retour de Keycloak (appelé par Keycloak, pas par le frontend) |
 | `POST /api/auth/refresh` | Corps `{ "refreshToken": "…" }` → nouveaux jetons |
-| `GET /api/auth/logout?idToken=…` | Ferme la session Keycloak et revient sur la page d'accueil (`PUBLIC_URL`) |
+| `GET /api/auth/logout?idToken=…` | Ferme la session Keycloak et revient sur la page d'accueil du frontend (`FRONTEND_URL`) |
 
 **Côté Angular** (déjà branché)
-- Le frontend appelle toujours des URL relatives (`/api/...`) : derrière Caddy c'est la même origine ; en `npm start` seul, `ng serve` les redirige vers `http://localhost:8080` (`frontend/proxy.conf.json`).
-- Les liens « Se connecter » / « Créer un compte » de l'accueil et la page `/connexion` mènent à `/api/auth/login` et `/api/auth/register` par une navigation complète, pas par `HttpClient`.
+- Toutes les adresses de l'API partent de la constante `API` (`core/api.ts`), lue dans `config.js` : `http://localhost:8080/api` dans le conteneur (appel direct, CORS) ; `/api` avec `npm start`, que `ng serve` redirige vers `http://localhost:8080` (`frontend/proxy.conf.json`).
+- Les liens « Se connecter » / « Créer un compte » de l'accueil et la page `/connexion` mènent à `{API}/auth/login` et `{API}/auth/register` par une navigation complète, pas par `HttpClient`.
 - La page `auth/callback` lit les jetons dans le fragment (`#accessToken=…`), les retire aussitôt de l'URL, les garde dans `sessionStorage`, charge `GET /api/utilisateurs/moi`, puis ouvre le tableau de bord. En cas d'échec ou d'annulation, elle renvoie vers `/connexion?erreur=<message>`, qui affiche le message.
 - `core/auth.interceptor.ts` ajoute `Authorization: Bearer …` à chaque appel `/api/**`. Il rafraîchit le jeton (15 min) avant son expiration, ou après un 401, et rejoue la requête.
 - La session survit à un rechargement de page, pas à la fermeture de l'onglet. « Se déconnecter » ferme aussi la session Keycloak.
@@ -177,7 +121,7 @@ Mise en œuvre (`keycloak/realm-jobtrack.json` et thème) : prénom et nom sont 
 - Comptes (envoyés par Keycloak) : thème `keycloak/themes/jobtrack/email`. `html/template.ftl` donne la mise en page JobTrack à tous les e-mails Keycloak ; vérification d'adresse, mot de passe oublié, actions demandées par l'administrateur et changement d'adresse ont leurs propres textes (`html/`, `text/`, `messages/messages_fr|en.properties`). En `start-dev`, une modification est prise en compte au prochain e-mail.
 
 **Connexion avec GitHub.** Keycloak propose « Se connecter avec GitHub » sur sa page de connexion (fournisseur d'identité `github` du royaume, désactivé par défaut).
-1. Sur GitHub : *Settings → Developer settings → OAuth Apps → New OAuth App*. *Homepage URL* : `http://localhost` ; *Authorization callback URL* : `http://localhost/keycloak/realms/jobtrack/broker/github/endpoint` (avec `PUBLIC_URL` à la place de `http://localhost` si l'adresse publique change).
+1. Sur GitHub : *Settings → Developer settings → OAuth Apps → New OAuth App*. *Homepage URL* : `http://localhost:4200` ; *Authorization callback URL* : `http://localhost:8081/realms/jobtrack/broker/github/endpoint`.
 2. Dans `.env` : `GITHUB_ENABLED=true`, `GITHUB_CLIENT_ID=…`, `GITHUB_CLIENT_SECRET=…` (le secret généré sur la page de l'application).
 3. Appliquer : sur une base neuve, `docker compose up -d` suffit (le royaume lit ces variables à l'import) ; sur une base existante, renseigner Client ID / Client Secret et activer *Identity providers → github* dans la console Keycloak (ou `docker compose down -v`, qui efface les comptes créés).
 
@@ -186,10 +130,10 @@ Premier passage par GitHub : Keycloak lit l'adresse e-mail principale **vérifi�
 ## Architecture
 
 ```
-                         ┌─ /            ──▶ frontend (Angular, statique)
-Navigateur ──▶ Caddy :80 ┼─ /keycloak/*  ──▶ Keycloak ── émet un JWT (connexion / inscription)
-   (localhost)           └─ /api/*       ──▶ Spring Boot ──▶ MySQL
-                                             vérifie le JWT (émetteur public, clés lues sur http://keycloak:8080)
+             ┌─ :4200  ──▶ frontend (Angular, statique, nginx)
+Navigateur ──┼─ :8081  ──▶ Keycloak ── émet un JWT (connexion / inscription)
+(localhost)  └─ :8080  ──▶ Spring Boot ──▶ MySQL
+                           vérifie le JWT (émetteur localhost:8081, clés lues sur http://keycloak:8080)
 ```
 
 - **Keycloak gère les comptes** : inscription, connexion, déconnexion, mot de passe, modification du profil (pages en français). Spring ne stocke aucun mot de passe.

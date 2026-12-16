@@ -1,43 +1,23 @@
-# JobTrack au complet : `docker compose up -d --build`, puis http://localhost
+# JobTrack au complet, en HTTP et sans proxy : `docker compose up -d --build`
 #
-#   proxy     Caddy, seul point d'entrée (ports 80/443) : /  /api  /keycloak
-#   frontend  build Angular servi en statique
-#   backend   API Spring Boot
-#   keycloak  IAM (console : http://localhost/keycloak/admin — admin / admin)
-#   mysql     base de l'API et de Keycloak (exposée sur localhost:3306 pour l'IDE)
+#   frontend  http://localhost:4200   build Angular servi par nginx ; appelle l'API directement (CORS)
+#   backend   http://localhost:8080   API Spring Boot (Swagger : /swagger-ui.html)
+#   keycloak  http://localhost:8081   IAM (console : /admin — admin / admin)
+#   mysql     localhost:3306          base de l'API et de Keycloak (pour l'IDE)
 #
-# Réglages dans .env (modèle : .env.example) : identifiants SMTP, adresse publique, HTTPS…
-# Pour développer une partie hors Docker, voir README (section « Docker Compose »).
-
-x-adresse-publique: &adresse-publique ${PUBLIC_URL:-http://localhost}
+# Réglages dans .env (modèle : .env.example) : identifiants SMTP, connexion GitHub…
+# Pour développer une partie hors Docker : arrêter son conteneur et lancer le processus sur le même port.
 
 services:
-  proxy:
-    image: caddy:2-alpine
-    container_name: jobtrack-proxy
-    ports:
-      - "${HTTP_PORT:-80}:80"
-      - "${HTTPS_PORT:-443}:443"
-    environment:
-      SITE_ADDRESS: ${SITE_ADDRESS:-http://localhost}
-      BACKEND_UPSTREAM: ${BACKEND_UPSTREAM:-backend:8443}
-      FRONTEND_UPSTREAM: ${FRONTEND_UPSTREAM:-frontend:80}
-      KEYCLOAK_UPSTREAM: ${KEYCLOAK_UPSTREAM:-keycloak:8080}
-    volumes:
-      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      # AC JobTrack : seule autorité acceptée pour le certificat de l'API
-      - ./docker/certs/dev/ca.crt:/certs/ca.crt:ro
-      # Certificats (autorité locale ou Let's Encrypt) conservés entre deux redémarrages
-      - caddy-data:/data
-      - caddy-config:/config
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    restart: unless-stopped
-
   frontend:
     build: ./frontend
     image: jobtrack-frontend
     container_name: jobtrack-frontend
+    environment:
+      # Écrit dans config.js au démarrage : adresse de l'API vue par le navigateur
+      API_URL: http://localhost:${BACKEND_PORT:-8080}/api
+    ports:
+      - "${FRONTEND_PORT:-4200}:80"
     restart: unless-stopped
 
   backend:
@@ -45,16 +25,13 @@ services:
     image: jobtrack-backend
     container_name: jobtrack-backend
     environment:
-      # Profil tls : HTTPS sur 8443 avec le certificat et la clé PEM ci-dessous (application-tls.properties)
-      SPRING_PROFILES_ACTIVE: dev,tls
-      SSL_CERT_FILE: /run/certs/backend.crt
-      SSL_KEY_FILE: /run/certs/backend.key
-      SSL_KEY_PASSWORD: ${SSL_KEY_PASSWORD:?lancer docker/certs/generer-certificats.sh}
       DB_HOST: mysql
       DB_PORT: 3306
-      PUBLIC_URL: *adresse-publique
-      # L'API joint Keycloak par le réseau Docker, sans passer par le proxy
-      KEYCLOAK_INTERNAL_URL: http://keycloak:8080/keycloak
+      FRONTEND_URL: http://localhost:${FRONTEND_PORT:-4200}
+      AUTH_CALLBACK_URL: http://localhost:${BACKEND_PORT:-8080}/api/auth/callback
+      # Navigateur → Keycloak sur localhost:8081 ; API → Keycloak par le réseau Docker
+      KEYCLOAK_URL: http://localhost:${KEYCLOAK_PORT:-8081}
+      KEYCLOAK_INTERNAL_URL: http://keycloak:8080
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-jobtrack-backend-secret-dev}
       SEED: ${SEED:-true}
       MAIL_HOST: ${MAIL_HOST:-sandbox.smtp.mailtrap.io}
@@ -64,12 +41,9 @@ services:
       MAIL_FROM: ${MAIL_FROM:-candidatures@jobtrack.local}
       MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
     ports:
-      # Accès direct en HTTPS depuis la machine (curl --cacert docker/certs/dev/ca.crt https://localhost:8443/…)
-      - "127.0.0.1:${BACKEND_HTTPS_PORT:-8443}:8443"
+      - "${BACKEND_PORT:-8080}:8080"
     volumes:
       - uploads:/data/uploads
-      - ./docker/certs/dev/backend.crt:/run/certs/backend.crt:ro
-      - ./docker/certs/dev/backend.key:/run/certs/backend.key:ro
     depends_on:
       mysql:
         condition: service_healthy
@@ -89,32 +63,31 @@ services:
       KC_DB_URL: jdbc:mysql://mysql:3306/keycloak
       KC_DB_USERNAME: jobtrack
       KC_DB_PASSWORD: jobtrack
-      # Servi sous /keycloak derrière le proxy ; liens (e-mails, émetteur des jetons) construits sur l'adresse publique
-      KC_HTTP_RELATIVE_PATH: /keycloak
-      KC_HTTP_ENABLED: "true"
-      KC_HOSTNAME: ${PUBLIC_URL:-http://localhost}/keycloak
+      # Liens (e-mails, émetteur des jetons) construits sur l'adresse vue par le navigateur ;
+      # l'API, elle, joint Keycloak par http://keycloak:8080
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8081}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
-      KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
-      # Lus par realm-jobtrack.json (${APP_URL}, ${MAIL_...})
-      APP_URL: *adresse-publique
+      # Lus par realm-jobtrack.json (${APP_URL}, ${MAIL_...}, ${GITHUB_...})
+      APP_URL: http://localhost:${FRONTEND_PORT:-4200}
       MAIL_HOST: ${MAIL_HOST:-sandbox.smtp.mailtrap.io}
       MAIL_PORT: ${MAIL_PORT:-2525}
       MAIL_USERNAME: ${MAIL_USERNAME:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-candidatures@jobtrack.local}
       MAIL_STARTTLS: ${MAIL_STARTTLS:-true}
-      # Connexion avec GitHub (fournisseur d'identité du royaume), désactivée sans application OAuth GitHub
       GITHUB_ENABLED: ${GITHUB_ENABLED:-false}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+    ports:
+      - "${KEYCLOAK_PORT:-8081}:8080"
     volumes:
       - ./keycloak/realm-jobtrack.json:/opt/keycloak/data/import/realm-jobtrack.json:ro
-      # Thème de connexion JobTrack (en start-dev, les modifications sont visibles sans redémarrer)
+      # Thèmes JobTrack (connexion et e-mails ; en start-dev, les modifications sont visibles sans redémarrer)
       - ./keycloak/themes/jobtrack:/opt/keycloak/themes/jobtrack:ro
     healthcheck:
       # Pas de curl dans l'image : requête HTTP à la main sur le port de gestion (9000)
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /keycloak/health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
       interval: 10s
       timeout: 5s
       retries: 30
@@ -147,5 +120,3 @@ services:
 volumes:
   mysql-data:
   uploads:
-  caddy-data:
-  caddy-config:

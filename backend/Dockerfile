@@ -14,5 +14,5 @@ USER jobtrack
 WORKDIR /app
 COPY --from=build /app/app.jar app.jar
 ENV STORAGE_DIR=/data/uploads
-EXPOSE 8080 8443
+EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "app.jar"]

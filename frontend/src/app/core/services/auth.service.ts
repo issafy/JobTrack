@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom, map, Observable, tap } from 'rxjs';
-import { traduireErreur } from '../api';
+import { API, traduireErreur } from '../api';
 import { Role, Utilisateur } from '../models';
 
 /** Jetons Keycloak, tels que renvoyés par l'API (callback et POST /api/auth/refresh). */
@@ -57,12 +57,12 @@ export class AuthService {
 
   /** Ouvre la page de connexion Keycloak (quitte l'application). */
   connexion(): void {
-    window.location.href = '/api/auth/login';
+    window.location.href = `${API}/auth/login`;
   }
 
   /** Ouvre la page d'inscription Keycloak (quitte l'application). */
   inscription(): void {
-    window.location.href = '/api/auth/register';
+    window.location.href = `${API}/auth/register`;
   }
 
   /** Retour de Keycloak : fragment « accessToken=…&refreshToken=…&idToken=…&expiresIn=… ». */
@@ -99,7 +99,7 @@ export class AuthService {
   deconnexion(): void {
     const idToken = this.jetons?.idToken ?? '';
     this.oublier();
-    window.location.href = '/api/auth/logout?idToken=' + encodeURIComponent(idToken);
+    window.location.href = `${API}/auth/logout?idToken=` + encodeURIComponent(idToken);
   }
 
   /** Jeton à envoyer à l'API, rafraîchi s'il est sur le point d'expirer ; null si déconnecté. */
@@ -115,7 +115,7 @@ export class AuthService {
     if (!refreshToken) return Promise.resolve(null);
     this.rafraichissement ??= firstValueFrom(
       this.http.post<{ accessToken: string; refreshToken: string; idToken: string; expiresIn: number }>(
-        '/api/auth/refresh',
+        `${API}/auth/refresh`,
         { refreshToken },
       ),
     )
@@ -138,7 +138,7 @@ export class AuthService {
 
   /** PATCH /api/utilisateurs/moi/preferences : envoi automatique des nouvelles candidatures. */
   changerEnvoiAutomatique(envoiAutomatique: boolean): Observable<Utilisateur> {
-    return this.http.patch<Profil>('/api/utilisateurs/moi/preferences', { envoiAutomatique }).pipe(
+    return this.http.patch<Profil>(`${API}/utilisateurs/moi/preferences`, { envoiAutomatique }).pipe(
       map((p): Utilisateur => ({ id: p.id, email: p.email, nom: p.nom ?? '', prenom: p.prenom ?? '', role: p.role, envoiAutomatique: p.envoiAutomatique })),
       tap((u) => this._utilisateur.set(u)),
       traduireErreur(),
@@ -153,7 +153,7 @@ export class AuthService {
   }
 
   private chargerProfil(): Observable<Utilisateur> {
-    return this.http.get<Profil>('/api/utilisateurs/moi').pipe(
+    return this.http.get<Profil>(`${API}/utilisateurs/moi`).pipe(
       map((p): Utilisateur => ({ id: p.id, email: p.email, nom: p.nom ?? '', prenom: p.prenom ?? '', role: p.role, envoiAutomatique: p.envoiAutomatique })),
       tap({ next: (u) => this._utilisateur.set(u), error: () => this.oublier() }),
     );

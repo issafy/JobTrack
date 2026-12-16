@@ -1,8 +1,12 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { catchError, EMPTY, expand, MonoTypeOperatorFunction, Observable, reduce, throwError } from 'rxjs';
 
-/** Racine de l'API : ng serve la redirige vers Spring (proxy.conf.json). */
-export const API = '/api';
+/**
+ * Racine de l'API, lue au chargement dans config.js (window.JOBTRACK_API) :
+ * - « /api » avec ng serve, qui la redirige vers Spring (proxy.conf.json) ;
+ * - « http://localhost:8080/api » dans le conteneur Docker (variable API_URL), appel direct à Spring (CORS).
+ */
+export const API: string = (globalThis as { JOBTRACK_API?: string }).JOBTRACK_API ?? '/api';
 
 /** Page renvoyée par les listes paginées de Spring (record PageReponse). */
 export interface PageReponse<T> {

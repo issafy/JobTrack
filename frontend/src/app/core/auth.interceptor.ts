@@ -1,10 +1,11 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, from, switchMap, throwError } from 'rxjs';
+import { API } from './api';
 import { AuthService } from './services/auth.service';
 
-/** Les endpoints /api/auth/** sont publics : pas de jeton, pas de nouvelle tentative. */
-const estProtege = (req: HttpRequest<unknown>) => req.url.startsWith('/api/') && !req.url.startsWith('/api/auth/');
+/** Les endpoints de l'API sauf /api/auth/** (publics : pas de jeton, pas de nouvelle tentative). */
+const estProtege = (req: HttpRequest<unknown>) => req.url.startsWith(`${API}/`) && !req.url.startsWith(`${API}/auth/`);
 
 const avecJeton = (req: HttpRequest<unknown>, jeton: string | null) =>
   jeton ? req.clone({ setHeaders: { Authorization: `Bearer ${jeton}` } }) : req;
